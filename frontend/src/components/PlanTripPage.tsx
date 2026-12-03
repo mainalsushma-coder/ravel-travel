@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
+import type { TripPlanState } from './PersonalizedItineraryPage';
 import './PlanTripPage.css';
 import ootyPhoto from '../assets/images/ooty.jpg';
 import goaPhoto from '../assets/images/goa.jpg';
@@ -432,25 +433,42 @@ function AIPlanningPanel() {
 
 export function PlanTripPage() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const initialTrip = (location.state as TripPlanState | null) ?? null;
 
   /* ---- form state ---- */
-  const [destination, setDestination] = useState('');
+  const [destination, setDestination] = useState(() => initialTrip?.destination ?? '');
   const [destSuggOpen, setDestSuggOpen] = useState(false);
-  const [selectedDest, setSelectedDest] = useState<TrendingDestination | null>(null);
+  const [selectedDest, setSelectedDest] = useState<TrendingDestination | null>(() => {
+    const destName = initialTrip?.destination?.trim().toLowerCase();
+    return destName ? (TRENDING_DESTINATIONS.find(d => d.name.toLowerCase() === destName) ?? null) : null;
+  });
 
-  const [origin, setOrigin] = useState('');
+  const [origin, setOrigin] = useState(() => initialTrip?.origin ?? '');
   const [originSuggOpen, setOriginSuggOpen] = useState(false);
 
-  const [startDate, setStartDate] = useState('');
-  const [endDate, setEndDate] = useState('');
+  const [startDate, setStartDate] = useState(() => initialTrip?.startDate ?? '');
+  const [endDate, setEndDate] = useState(() => initialTrip?.endDate ?? '');
 
-  const [travellers, setTravellers] = useState(1);
-  const [groupType, setGroupType] = useState<GroupType | ''>('');
+  const [travellers, setTravellers] = useState(() =>
+    initialTrip?.travellers && initialTrip.travellers > 0 ? initialTrip.travellers : 1
+  );
+  const [groupType, setGroupType] = useState<GroupType | ''>(
+    () => (initialTrip?.groupType as GroupType) || ''
+  );
 
-  const [transport, setTransport] = useState<Transport | ''>('');
-  const [budget, setBudget] = useState<Budget | ''>('');
-  const [preferences, setPreferences] = useState<Preference[]>([]);
-  const [pace, setPace] = useState<Pace | ''>('');
+  const [transport, setTransport] = useState<Transport | ''>(
+    () => (initialTrip?.transport as Transport) || ''
+  );
+  const [budget, setBudget] = useState<Budget | ''>(
+    () => (initialTrip?.budget as Budget) || ''
+  );
+  const [preferences, setPreferences] = useState<Preference[]>(
+    () => (initialTrip?.preferences as Preference[]) ?? []
+  );
+  const [pace, setPace] = useState<Pace | ''>(
+    () => (initialTrip?.pace as Pace) || ''
+  );
 
   /* ---- validation ---- */
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -547,8 +565,20 @@ export function PlanTripPage() {
     const errs = validate();
     setErrors(errs);
     if (Object.keys(errs).length === 0) {
-      // Navigate to itinerary page once backend is connected
-      navigate('/itinerary');
+      navigate('/itinerary', {
+        state: {
+          destination: destination.trim(),
+          origin: origin.trim(),
+          startDate,
+          endDate,
+          travellers,
+          groupType,
+          transport,
+          budget,
+          preferences,
+          pace,
+        } satisfies TripPlanState,
+      });
     }
   };
 
