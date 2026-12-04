@@ -1078,6 +1078,13 @@ export function PersonalizedItineraryPage() {
               <button type="button" className="pi-nav-item active" aria-current="page">
                 My Trips
               </button>
+              <button
+                type="button"
+                className="pi-nav-item"
+                onClick={() => navigate('/active-trip')}
+              >
+                Active Trip
+              </button>
               <button type="button" className="pi-nav-item" onClick={() => navigate('/')}>
                 Explore
               </button>
