@@ -1,0 +1,92 @@
+
+import httpx
+
+
+WEATHER_URL = "https://api.open-meteo.com/v1/forecast"
+
+
+def get_weather_description(code: int) -> str:
+    descriptions = {
+        0: "Clear sky",
+        1: "Mainly clear",
+        2: "Partly cloudy",
+        3: "Overcast",
+        45: "Foggy",
+        48: "Depositing rime fog",
+        51: "Light drizzle",
+        53: "Moderate drizzle",
+        55: "Dense drizzle",
+        61: "Slight rain",
+        63: "Moderate rain",
+        65: "Heavy rain",
+        71: "Slight snowfall",
+        73: "Moderate snowfall",
+        75: "Heavy snowfall",
+        80: "Rain showers",
+        81: "Moderate rain showers",
+        82: "Violent rain showers",
+        95: "Thunderstorm",
+        96: "Thunderstorm with hail",
+        99: "Heavy thunderstorm with hail",
+    }
+
+    return descriptions.get(code, "Weather information unavailable")
+
+
+async def get_weather(latitude: float, longitude: float):
+
+    params = {
+        "latitude": latitude,
+        "longitude": longitude,
+        "current": (
+            "temperature_2m,"
+            "relative_humidity_2m,"
+            "apparent_temperature,"
+            "is_day,"
+            "precipitation,"
+            "weather_code,"
+            "wind_speed_10m"
+        ),
+        "daily": (
+            "weather_code,"
+            "temperature_2m_max,"
+            "temperature_2m_min,"
+            "precipitation_probability_max"
+        ),
+        "forecast_days": 4,
+        "timezone": "auto",
+    }
+
+    async with httpx.AsyncClient(timeout=20.0) as client:
+        response = await client.get(WEATHER_URL, params=params)
+        response.raise_for_status()
+        data = response.json()
+
+    current = data["current"]
+    daily = data["daily"]
+
+    return {
+        "temperature": current["temperature_2m"],
+        "feels_like": current["apparent_temperature"],
+        "humidity": current["relative_humidity_2m"],
+        "wind_speed": current["wind_speed_10m"],
+        "precipitation": current["precipitation"],
+        "weather_code": current["weather_code"],
+        "condition": get_weather_description(current["weather_code"]),
+        "is_day": bool(current["is_day"]),
+        "timezone": data.get("timezone"),
+        "forecast": [
+            {
+                "date": daily["time"][i],
+                "condition": get_weather_description(
+                    daily["weather_code"][i]
+                ),
+                "temperature_max": daily["temperature_2m_max"][i],
+                "temperature_min": daily["temperature_2m_min"][i],
+                "precipitation_probability": (
+                    daily["precipitation_probability_max"][i]
+                ),
+            }
+            for i in range(len(daily["time"]))
+        ],
+    }
