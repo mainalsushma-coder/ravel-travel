@@ -18,4 +18,5 @@ class RavelGraphState(TypedDict, total=False):
     research_errors: list[str]
     budget_analysis: dict[str, Any]
     validation_errors: list[str]
+    validation_warnings: list[str]
     workflow_status: str

@@ -6,7 +6,7 @@ from typing import Literal
 from langgraph.graph import END, START, StateGraph
 
 from app.ai.state import RavelGraphState
-from app.ai.nodes import preference_analyzer, destination_researcher, itinerary_planner
+from app.ai.nodes import preference_analyzer, destination_researcher, budget_analyzer, itinerary_planner, itinerary_validator
 
 
 Intent = Literal["PLAN", "REPLAN", "INVALID"]
@@ -32,15 +32,15 @@ _PLAN_REQUEST = re.compile(
 def initialize_workflow(state: RavelGraphState) -> dict[str, str]:
     """Reset execution-scoped fields while preserving the user's trip inputs."""
     return {"workflow_status": "initialized", "proposed_itinerary": None,
-            "validation_errors": [], "research_errors": [], "destination_context": {},
+            "validation_errors": [], "validation_warnings": [], "research_errors": [], "destination_context": {},
             "weather_context": {}, "planning_constraints": {}, "budget_analysis": {}}
 
 
-def route_research(state: RavelGraphState) -> Literal["itinerary_planner", "END"]:
+def route_research(state: RavelGraphState) -> Literal["budget_analyzer", "END"]:
     """Only generate an itinerary after destination coordinates were found."""
     if state.get("workflow_status") == "research_incomplete":
         return "END"
-    return "itinerary_planner"
+    return "budget_analyzer"
 
 
 def classify_intent(state: RavelGraphState) -> dict[str, object]:
@@ -78,7 +78,9 @@ def build_graph():
     builder.add_node("supervisor", classify_intent)
     builder.add_node("preference_analyzer", preference_analyzer)
     builder.add_node("destination_researcher", destination_researcher)
+    builder.add_node("budget_analyzer", budget_analyzer)
     builder.add_node("itinerary_planner", itinerary_planner)
+    builder.add_node("itinerary_validator", itinerary_validator)
     builder.add_node("invalid_input", invalid_input_workflow)
     builder.add_edge(START, "initialize")
     builder.add_edge("initialize", "supervisor")
@@ -89,8 +91,10 @@ def build_graph():
     )
     builder.add_edge("preference_analyzer", "destination_researcher")
     builder.add_conditional_edges("destination_researcher", route_research,
-                                  {"itinerary_planner": "itinerary_planner", "END": END})
-    builder.add_edge("itinerary_planner", END)
+                                  {"budget_analyzer": "budget_analyzer", "END": END})
+    builder.add_edge("budget_analyzer", "itinerary_planner")
+    builder.add_edge("itinerary_planner", "itinerary_validator")
+    builder.add_edge("itinerary_validator", END)
     builder.add_edge("invalid_input", END)
     return builder.compile()
 
