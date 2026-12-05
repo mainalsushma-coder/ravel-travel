@@ -22,6 +22,8 @@ httpx==0.28.1
 httpx2==2.16.2
 idna==3.20
 Jinja2==3.1.6
+langchain-google-genai==2.1.12
+langgraph==0.6.6
 markdown-it-py==4.3.0
 MarkupSafe==3.0.4
 mdurl==0.1.2
