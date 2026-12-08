@@ -1,0 +1,154 @@
+.live-itinerary-page {
+  min-height: 100vh;
+  padding: 40px clamp(20px, 6vw, 88px) 72px;
+  background: #f8f7f2;
+  color: #20312e;
+}
+
+.live-itinerary-header,
+.live-trip-card,
+.live-day-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.live-itinerary-header {
+  max-width: 1100px;
+  margin: 0 auto 32px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid #d9ded8;
+}
+
+.live-itinerary-header h1,
+.live-trip-card h2,
+.live-day-card h2,
+.live-replan-form h2 {
+  margin: 4px 0;
+}
+
+.live-itinerary-header p,
+.live-trip-card p,
+.live-day-description {
+  color: #586964;
+}
+
+.live-eyebrow {
+  margin: 0;
+  color: #12685e !important;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.live-header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.live-trip-list,
+.live-day-list,
+.live-replan-form {
+  display: grid;
+  gap: 16px;
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+.live-trip-card,
+.live-day-card,
+.live-replan-form,
+.live-empty {
+  padding: 22px 24px;
+  border: 1px solid #dce2dc;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 5px 18px rgba(26, 45, 40, .05);
+}
+
+.live-day-heading {
+  justify-content: flex-start;
+}
+
+.live-day-heading span {
+  color: #12685e;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.live-day-card ul {
+  display: grid;
+  gap: 8px;
+  padding-left: 22px;
+}
+
+.live-muted {
+  color: #78847f;
+}
+
+.live-replan-form {
+  margin-top: 24px;
+}
+
+.live-replan-form label {
+  font-weight: 600;
+}
+
+.live-replan-form textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px;
+  border: 1px solid #aebbb5;
+  border-radius: 10px;
+  font: inherit;
+  resize: vertical;
+}
+
+.live-button {
+  justify-self: start;
+  padding: 11px 18px;
+  border: 1px solid #12685e;
+  border-radius: 999px;
+  background: #12685e;
+  color: white;
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.live-button.secondary {
+  background: transparent;
+  color: #12685e;
+}
+
+.live-button:disabled {
+  cursor: wait;
+  opacity: .65;
+}
+
+.live-error,
+.live-status {
+  max-width: 1100px;
+  margin: 0 auto 18px;
+  padding: 12px 16px;
+  border-radius: 10px;
+}
+
+.live-error {
+  border: 1px solid #c54338;
+  background: #fff0ed;
+  color: #8b241b;
+}
+
+.live-status {
+  color: #586964;
+}
+
+@media (max-width: 650px) {
+  .live-itinerary-page { padding: 24px 16px 48px; }
+  .live-itinerary-header,
+  .live-trip-card { align-items: flex-start; flex-direction: column; }
+}

@@ -1,6 +1,12 @@
 
+from typing import Literal, Optional
+
 from pydantic import BaseModel, ConfigDict
-from typing import Optional
+
+
+class ItineraryGenerateRequest(BaseModel):
+    intent: Literal["PLAN", "REPLAN"] = "PLAN"
+    user_request: Optional[str] = None
 
 
 class ItineraryCreate(BaseModel):

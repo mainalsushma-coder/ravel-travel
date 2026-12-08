@@ -1,22 +1,18 @@
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
-import httpx
 
 from app.database import get_db
 from app.models import Itinerary, Trip, User
 from app.schemas.itinerary import (
     ItineraryCreate,
-    ItineraryResponse
+    ItineraryResponse,
+    ItineraryGenerateRequest,
+    GeneratedItinerary,
 )
 from app.security import get_current_user
-
-from app.services.itinerary_service import (
-    build_itinerary_prompt,
-    validate_generated_itinerary,
-    replace_existing_itinerary
-)
-from app.services.gemini_service import generate_itinerary
+from app.ai.graph import graph
+from app.services.itinerary_service import replace_existing_itinerary
 
 
 router = APIRouter(
@@ -49,41 +45,92 @@ def get_user_trip(
 @router.post("/generate", response_model=list[ItineraryResponse])
 async def generate_ai_itinerary(
     trip_id: str,
+    request: ItineraryGenerateRequest | None = None,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
     # 1. Verify trip ownership
     trip = get_user_trip(trip_id, db, current_user)
 
-    # 2. Get traveller preferences
+    # 2. Get traveller preferences from the authenticated user's relationship.
     preferences = current_user.preferences
 
-    # 3. Build Gemini prompt
-    prompt = build_itinerary_prompt(
-        trip,
-        preferences
+    request = request or ItineraryGenerateRequest()
+    instruction = (request.user_request or "").strip()
+    intent_prompt = (
+        f"Plan a trip to {trip.destination}"
+        if request.intent == "PLAN"
+        else f"Modify my itinerary for {trip.destination}"
     )
+    user_request = f"{intent_prompt}. {instruction}" if instruction else intent_prompt
 
-    # 4. Generate and validate itinerary
+    graph_state = {
+        "user_request": user_request,
+        "user_id": current_user.id,
+        "trip_id": trip.id,
+        "trip_details": {
+            "starting_city": trip.starting_city,
+            "destination": trip.destination,
+            "start_date": trip.start_date.isoformat(),
+            "end_date": trip.end_date.isoformat(),
+            "budget": trip.budget,
+            "travellers": trip.travellers,
+        },
+        "traveller_preferences": _preferences_state(preferences),
+    }
+
+    if request.intent == "REPLAN":
+        existing = db.query(Itinerary).filter(
+            Itinerary.trip_id == trip.id
+        ).order_by(Itinerary.day_number).all()
+        graph_state["current_itinerary"] = {
+            "days": [
+                {
+                    "day_number": row.day_number,
+                    "title": row.title,
+                    "description": row.description,
+                    "activities": row.activities.splitlines() if row.activities else [],
+                }
+                for row in existing
+            ]
+        }
+
     try:
-        response_text = await generate_itinerary(prompt)
+        result = await graph.ainvoke(graph_state)
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=f"AI workflow failed: {exc}") from exc
 
-        generated_itinerary = validate_generated_itinerary(
-            response_text,
-            trip
-        )
-
-    except ValueError as e:
+    status = result.get("workflow_status")
+    if result.get("intent") != request.intent:
         raise HTTPException(
-            status_code=502,
-            detail=str(e)
+            status_code=400,
+            detail="user_request conflicts with the requested itinerary intent",
         )
+    if status == "research_incomplete":
+        raise HTTPException(status_code=502, detail="Destination research is incomplete")
+    if status == "generation_failed":
+        raise HTTPException(status_code=502, detail="Itinerary generation failed")
+    if status == "validation_failed":
+        raise HTTPException(status_code=502, detail="Generated itinerary failed validation")
+    if status == "invalid_input":
+        raise HTTPException(status_code=400, detail="Invalid itinerary request")
+    if status not in ("completed", "replanned"):
+        raise HTTPException(status_code=502, detail="AI workflow did not complete successfully")
 
-    except httpx.HTTPError:
-        raise HTTPException(
-            status_code=502,
-            detail="Failed to communicate with Gemini API"
+    try:
+        generated_itinerary = GeneratedItinerary.model_validate(
+            result.get("proposed_itinerary")
         )
+        expected_days = (trip.end_date - trip.start_date).days + 1
+        if expected_days <= 0 or len(generated_itinerary.days) != expected_days:
+            raise ValueError("Generated itinerary day count does not match trip dates")
+        for number, day in enumerate(generated_itinerary.days, start=1):
+            if day.day_number != number or not day.title.strip() or not any(
+                activity.strip() for activity in day.activities
+            ):
+                raise ValueError("Generated itinerary contains invalid day content")
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail="AI workflow returned an invalid itinerary") from exc
 
     # 5. Replace existing itinerary after successful validation
     try:
@@ -100,6 +147,19 @@ async def generate_ai_itinerary(
         )
 
     return saved_itinerary
+
+
+def _preferences_state(preferences):
+    if preferences is None:
+        return {}
+    return {
+        "travel_style": preferences.travel_style,
+        "interests": preferences.interests,
+        "accommodation_preference": preferences.accommodation_preference,
+        "transport_preference": preferences.transport_preference,
+        "food_preference": preferences.food_preference,
+        "travel_pace": preferences.travel_pace,
+    }
 
 
 # Create itinerary

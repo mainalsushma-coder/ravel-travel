@@ -1,0 +1,1859 @@
+/* ==========================================================================
+   ActiveTripMonitoringPage.css — RAVEL Screen 6: Active Trip Monitoring
+   Faithful reproduction of stitch_ravel/ravel_active_trip_monitoring/code.html
+   and docs/DESIGN.md tokens.
+   ========================================================================== */
+
+.atm-page {
+  --primary: #00685F;
+  --primary-container: #008378;
+  --primary-fixed: #89F5E7;
+  --primary-fixed-dim: #6BD8CB;
+  --on-primary: #FFFFFF;
+  --on-primary-container: #F4FFFC;
+  --on-primary-fixed: #00201D;
+
+  --secondary: #565E74;
+  --secondary-container: #DAE2FD;
+  --on-secondary-fixed: #131B2E;
+
+  --tertiary: #B90538;
+  --tertiary-container: #DC2C4F;
+  --tertiary-fixed: #FFDADB;
+  --error-container: #FFDAD6;
+
+  --surface: #FAF9F6;
+  --surface-bright: #FAF9F6;
+  --surface-container-lowest: #FFFFFF;
+  --surface-container-low: #F4F3F1;
+  --surface-container: #EFEEEB;
+  --surface-container-high: #E9E8E5;
+  --surface-container-highest: #E3E2E0;
+  --surface-variant: #E3E2E0;
+
+  --on-surface: #1A1C1A;
+  --on-surface-variant: #3D4947;
+  --outline: #6D7A77;
+  --outline-variant: #BCC9C6;
+
+  --space-xs: 0.25rem;
+  --space-sm: 0.5rem;
+  --space-md: 1rem;
+  --space-lg: 1.5rem;
+  --space-xl: 2.5rem;
+  --margin: 3rem;
+
+  --font-display: 'Newsreader', Georgia, serif;
+  --font-body: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+
+  min-height: 100vh;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: clip;
+  background-color: var(--surface);
+  color: var(--on-surface);
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 24px;
+  display: flex;
+  flex-direction: column;
+  -webkit-font-smoothing: antialiased;
+}
+
+.atm-icon {
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.atm-text-primary { color: var(--primary); }
+.atm-text-primary-fixed { color: var(--primary-fixed); }
+.atm-text-tertiary { color: var(--tertiary); }
+.atm-text-outline { color: var(--outline); }
+.atm-font-semibold { font-weight: 600; }
+.atm-shrink-0 { flex-shrink: 0; }
+
+/* ==========================================================================
+   HEADER: RAVEL AI CONCIERGE (80px fixed)
+   ========================================================================== */
+.atm-header {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  z-index: 50;
+  background: rgba(250, 249, 246, 0.90);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  box-shadow: 0 1px 8px rgba(15, 23, 42, 0.04);
+}
+
+.atm-header-inner {
+  height: 80px;
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 0 var(--margin);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+}
+
+.atm-header-left {
+  display: flex;
+  align-items: center;
+  gap: var(--space-lg);
+}
+
+.atm-brand-link {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  color: var(--on-surface);
+  text-decoration: none;
+}
+
+.atm-brand-word {
+  font-family: var(--font-display);
+  font-size: 40px;
+  font-weight: 400;
+  line-height: 48px;
+  letter-spacing: -0.015em;
+  font-style: italic;
+  color: var(--primary);
+}
+
+.atm-brand-badge {
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 14px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--on-surface-variant);
+  background: var(--surface-container-high);
+  padding: 2px 8px;
+  border-radius: 9999px;
+  margin-left: 4px;
+}
+
+.atm-nav {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+.atm-nav-item {
+  padding: var(--space-xs) var(--space-md);
+  border-radius: 9999px;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 24px;
+  color: var(--on-surface-variant);
+  transition: all 0.15s ease;
+}
+
+.atm-nav-item:hover {
+  background: var(--surface-container-high);
+  color: var(--on-surface);
+}
+
+.atm-nav-item.active {
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+  font-weight: 600;
+}
+
+.atm-header-right {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+}
+
+.atm-assistant-pill {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  padding: 6px 12px;
+  border-radius: 9999px;
+  background: var(--surface-container-low);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 14px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--on-surface-variant);
+}
+
+.atm-assistant-pill:hover {
+  background: var(--surface-container);
+}
+
+.atm-pulse-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  background: var(--primary);
+  display: inline-block;
+  flex-shrink: 0;
+  animation: atmPulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+@keyframes atmPulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
+
+.atm-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 9999px;
+  background: var(--primary);
+  color: var(--on-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+}
+
+.atm-mobile-toggle {
+  display: none;
+  padding: 6px;
+  border-radius: 8px;
+  color: var(--on-surface-variant);
+}
+
+.atm-mobile-drawer {
+  position: absolute;
+  top: 80px;
+  left: 0;
+  right: 0;
+  background: var(--surface);
+  box-shadow: 0 12px 24px rgba(15, 23, 42, 0.08);
+  padding: 12px 20px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.atm-mobile-nav-link {
+  text-align: left;
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--on-surface-variant);
+}
+
+.atm-mobile-nav-link.active {
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+}
+
+/* ==========================================================================
+   MAIN CONTAINER
+   ========================================================================== */
+.atm-main {
+  width: 100%;
+  padding-top: 80px;
+  background: var(--surface);
+  flex: 1;
+}
+
+.atm-container {
+  position: relative;
+  width: 100%;
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: var(--space-md) var(--margin) var(--space-xl);
+}
+
+.atm-toast {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding: 8px 16px;
+  border-radius: 9999px;
+  background: var(--surface-container-lowest);
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.08);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--on-surface);
+}
+
+/* ==========================================================================
+   SECTION 1: WORKSPACE META & HEADER
+   ========================================================================== */
+.atm-meta-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  margin-bottom: var(--space-lg);
+}
+
+.atm-meta-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+}
+
+.atm-breadcrumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.atm-bc-label {
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--on-surface-variant);
+}
+
+.atm-bc-sep {
+  color: var(--outline-variant);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.atm-bc-region {
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  letter-spacing: 0.05em;
+  color: var(--on-surface-variant);
+}
+
+.atm-id-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 10px;
+  border-radius: 9999px;
+  background: var(--surface-container);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 14px;
+  letter-spacing: 0.08em;
+  color: var(--on-surface);
+}
+
+.atm-id-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: var(--primary);
+  display: inline-block;
+}
+
+.atm-telemetry-ribbon {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 9999px;
+  background: var(--surface-container-low);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 14px;
+  letter-spacing: 0.08em;
+  color: var(--on-surface-variant);
+}
+
+.atm-headline-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-md);
+  padding-top: var(--space-xs);
+}
+
+.atm-headline-col {
+  min-width: 0;
+}
+
+.atm-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  padding: 4px 12px;
+  border-radius: 9999px;
+  background: var(--secondary-container);
+  color: var(--on-secondary-fixed);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 14px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.atm-hero-heading {
+  font-family: var(--font-display);
+  font-size: 56px;
+  font-weight: 400;
+  line-height: 64px;
+  letter-spacing: -0.02em;
+  font-style: italic;
+  color: var(--on-surface);
+}
+
+.atm-hero-subtitle {
+  font-size: 15px;
+  line-height: 24px;
+  color: var(--on-surface-variant);
+  max-width: 42rem;
+  margin-top: 4px;
+}
+
+.atm-hero-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  flex-shrink: 0;
+}
+
+.atm-btn-emergency {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px var(--space-md);
+  border-radius: 9999px;
+  background: var(--surface-container-high);
+  color: var(--on-surface);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 20px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+  transition: background-color 0.15s ease;
+}
+
+.atm-btn-emergency:hover {
+  background: var(--surface-variant);
+}
+
+.atm-btn-share {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px var(--space-md);
+  border-radius: 9999px;
+  background: var(--primary);
+  color: var(--on-primary);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 20px;
+  box-shadow: 0 4px 10px rgba(0, 104, 95, 0.22);
+  transition: background-color 0.15s ease;
+}
+
+.atm-btn-share:hover {
+  background: var(--primary-container);
+}
+
+/* ==========================================================================
+   SECTION 2: HERO CARD & ROUTE WAYPOINTS
+   ========================================================================== */
+.atm-overview-card {
+  width: 100%;
+  background: var(--surface-container-lowest);
+  border-radius: 1rem;
+  padding: var(--space-lg);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  margin-bottom: var(--space-lg);
+}
+
+.atm-overview-grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: var(--space-lg);
+  align-items: center;
+}
+
+.atm-dest-visual {
+  grid-column: span 4 / span 4;
+  position: relative;
+  border-radius: 0.75rem;
+  overflow: hidden;
+  min-height: 260px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: var(--space-md);
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.08);
+}
+
+.atm-dest-bg {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center;
+}
+
+.atm-dest-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgba(26, 28, 26, 0.90) 0%, rgba(26, 28, 26, 0.30) 55%, transparent 100%);
+}
+
+.atm-dest-content {
+  position: relative;
+  z-index: 10;
+  color: var(--surface);
+}
+
+.atm-sample-dest-badge {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 14px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--primary-fixed);
+  background: rgba(227, 226, 224, 0.2);
+  padding: 2px 8px;
+  border-radius: 9999px;
+}
+
+.atm-dest-title {
+  font-family: var(--font-body);
+  font-size: 24px;
+  font-weight: 400;
+  line-height: 32px;
+  letter-spacing: -0.015em;
+  color: var(--surface);
+  margin-top: 4px;
+}
+
+.atm-dest-sub {
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--surface-container-highest);
+  opacity: 0.9;
+}
+
+.atm-dest-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  letter-spacing: 0.05em;
+  color: var(--surface-bright);
+}
+
+.atm-dest-meta-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.atm-overview-right {
+  grid-column: span 8 / span 8;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-md);
+}
+
+.atm-metric-mosaic {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-sm);
+}
+
+.atm-mosaic-cell {
+  padding: var(--space-sm);
+  border-radius: 0.75rem;
+  background: var(--surface-container-low);
+  display: flex;
+  flex-direction: column;
+}
+
+.atm-mosaic-label {
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 14px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--on-surface-variant);
+}
+
+.atm-mosaic-val {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 24px;
+  color: var(--on-surface);
+  margin-top: 4px;
+}
+
+.atm-mosaic-sub {
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--on-surface-variant);
+}
+
+.atm-waypoints-panel {
+  padding: var(--space-md);
+  border-radius: 0.75rem;
+  background: var(--surface-container);
+}
+
+.atm-waypoints-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.atm-waypoints-title {
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 14px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--on-surface-variant);
+}
+
+.atm-waypoints-tag {
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 14px;
+  letter-spacing: 0.08em;
+  font-style: italic;
+  color: var(--on-surface-variant);
+}
+
+.atm-waypoints-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.atm-waypoint-card {
+  display: flex;
+  flex-direction: column;
+  padding: 10px;
+  border-radius: 0.5rem;
+  background: var(--surface-container-lowest);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  min-width: 0;
+}
+
+.atm-wp-disrupted {
+  background: rgba(255, 218, 214, 0.45);
+}
+
+.atm-wp-rescheduled {
+  background: var(--surface-container-lowest);
+  opacity: 0.85;
+}
+
+.atm-wp-alt {
+  background: rgba(218, 226, 253, 0.5);
+}
+
+.atm-wp-confirmed-alt {
+  background: rgba(137, 245, 231, 0.35);
+}
+
+.atm-wp-upcoming {
+  opacity: 0.75;
+}
+
+.atm-wp-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 4px;
+}
+
+.atm-wp-num {
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 14px;
+  letter-spacing: 0.08em;
+  color: var(--on-surface-variant);
+}
+
+.atm-wp-name {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 20px;
+  color: var(--on-surface);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.atm-wp-status {
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 14px;
+  letter-spacing: 0.04em;
+  color: var(--on-surface-variant);
+}
+
+.atm-waypoints-footnote {
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 14px;
+  letter-spacing: 0.04em;
+  color: var(--on-surface-variant);
+  margin-top: 8px;
+  text-align: right;
+  font-style: italic;
+}
+
+/* ==========================================================================
+   SECTIONS 3 & 5: TRAVEL MONITORING GRIDS
+   ========================================================================== */
+.atm-monitoring-section {
+  margin-bottom: var(--space-lg);
+}
+
+.atm-section-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: var(--space-sm);
+}
+
+.atm-section-h3 {
+  font-family: var(--font-body);
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 28px;
+  letter-spacing: -0.01em;
+  color: var(--on-surface);
+}
+
+.atm-sample-tag-pill {
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 14px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--on-surface-variant);
+  background: var(--surface-container);
+  padding: 4px 10px;
+  border-radius: 9999px;
+}
+
+.atm-telemetry-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-md);
+}
+
+.atm-telemetry-card {
+  padding: var(--space-lg);
+  border-radius: 1rem;
+  background: var(--surface-container-lowest);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.atm-telemetry-card--elevated {
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.08), 0 2px 4px -2px rgba(0, 0, 0, 0.06);
+}
+
+.atm-tel-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: var(--space-sm);
+}
+
+.atm-tel-eyebrow {
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 14px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--on-surface-variant);
+}
+
+.atm-tel-metric-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.atm-tel-temp {
+  font-family: var(--font-display);
+  font-size: 40px;
+  font-weight: 400;
+  line-height: 48px;
+  letter-spacing: -0.015em;
+  color: var(--on-surface);
+}
+
+.atm-tel-status-warn {
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 24px;
+  color: var(--tertiary);
+}
+
+.atm-tel-headline {
+  font-family: var(--font-body);
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 32px;
+  letter-spacing: -0.015em;
+  color: var(--on-surface);
+}
+
+.atm-tel-desc {
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--on-surface-variant);
+  margin-bottom: var(--space-md);
+}
+
+.atm-advisory-callout {
+  padding: 12px;
+  border-radius: 0.75rem;
+  background: rgba(255, 218, 214, 0.30);
+  margin-bottom: var(--space-md);
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 13px;
+  line-height: 1.375;
+  color: var(--on-surface);
+}
+
+.atm-neutral-callout {
+  padding: 12px;
+  border-radius: 0.75rem;
+  background: var(--surface-container);
+  margin-bottom: var(--space-md);
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 13px;
+  line-height: 1.375;
+  color: var(--on-surface);
+}
+
+.atm-tel-footer-2col {
+  padding: 10px;
+  border-radius: 0.75rem;
+  background: var(--surface-container-low);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--on-surface-variant);
+}
+
+.atm-tel-footer-1col {
+  padding: 10px;
+  border-radius: 0.75rem;
+  background: var(--surface-container-low);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  color: var(--on-surface);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ==========================================================================
+   SECTION 4: BASELINE STATUS & DISRUPTION ALERT
+   ========================================================================== */
+.atm-baseline-card {
+  margin-bottom: var(--space-md);
+  padding: var(--space-md);
+  border-radius: 1rem;
+  background: var(--surface-container-lowest);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  border-top: 1px solid rgba(0, 104, 95, 0.2);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+}
+
+.atm-baseline-left {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.atm-baseline-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 0.75rem;
+  background: rgba(0, 104, 95, 0.10);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.atm-baseline-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.atm-baseline-pill {
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 14px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--primary);
+  background: rgba(0, 104, 95, 0.10);
+  padding: 2px 10px;
+  border-radius: 9999px;
+}
+
+.atm-baseline-sub {
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 14px;
+  letter-spacing: 0.05em;
+  color: var(--on-surface-variant);
+}
+
+.atm-baseline-title {
+  font-family: var(--font-body);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 24px;
+  color: var(--on-surface);
+  margin-top: 4px;
+}
+
+.atm-baseline-desc {
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--on-surface-variant);
+  margin-top: 2px;
+  max-width: 48rem;
+}
+
+.atm-clear-status-pill {
+  padding: 4px 12px;
+  border-radius: 9999px;
+  background: var(--surface-container);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 14px;
+  letter-spacing: 0.06em;
+  color: var(--primary);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* Disruption Alert Banner */
+.atm-disruption-card {
+  margin-bottom: var(--space-lg);
+  padding: var(--space-lg);
+  border-radius: 1rem;
+  background: rgba(255, 218, 214, 0.22);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+}
+
+.atm-disruption-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+}
+
+.atm-disruption-left {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-sm);
+}
+
+.atm-disruption-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 0.75rem;
+  background: rgba(220, 44, 79, 0.25);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 4px;
+}
+
+.atm-disruption-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.atm-disruption-pill {
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 14px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--tertiary);
+  background: var(--tertiary-fixed);
+  padding: 2px 10px;
+  border-radius: 9999px;
+}
+
+.atm-disruption-time {
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 14px;
+  letter-spacing: 0.04em;
+  color: var(--on-surface-variant);
+}
+
+.atm-disruption-title {
+  font-family: var(--font-body);
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 32px;
+  letter-spacing: -0.015em;
+  color: var(--on-surface);
+  margin-top: 4px;
+}
+
+.atm-disruption-desc {
+  font-size: 15px;
+  line-height: 24px;
+  color: var(--on-surface-variant);
+  margin-top: 4px;
+  max-width: 48rem;
+}
+
+.atm-disruption-desc strong {
+  color: var(--on-surface);
+}
+
+.atm-disruption-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.atm-sim-mode-pill {
+  padding: 4px 12px;
+  border-radius: 9999px;
+  background: var(--surface-container-lowest);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 14px;
+  color: var(--on-surface-variant);
+  white-space: nowrap;
+}
+
+.atm-sim-confirm-hint {
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 14px;
+  color: var(--tertiary);
+  font-style: italic;
+  text-align: right;
+}
+
+/* ==========================================================================
+   SECTION 6: DYNAMIC REPLANNING COMPARISON
+   ========================================================================== */
+.atm-replan-card {
+  margin-bottom: var(--space-lg);
+  padding: var(--space-lg);
+  border-radius: 1rem;
+  background: var(--surface-container-lowest);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+}
+
+.atm-replan-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: var(--space-md);
+  margin-bottom: var(--space-md);
+}
+
+.atm-engine-eyebrow {
+  display: block;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 14px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--primary);
+}
+
+.atm-replan-heading {
+  font-family: var(--font-body);
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 32px;
+  letter-spacing: -0.015em;
+  color: var(--on-surface);
+}
+
+.atm-replan-sync-pill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px;
+  border-radius: 9999px;
+  background: var(--secondary-container);
+  color: var(--on-surface-variant);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 14px;
+  letter-spacing: 0.06em;
+}
+
+.atm-comparison-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-lg);
+}
+
+.atm-replan-request {
+  display: grid;
+  gap: 8px;
+  margin: var(--space-md) 0;
+}
+
+.atm-live-itinerary {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 12px;
+}
+
+.atm-live-itinerary h4 {
+  margin: 0;
+}
+
+.atm-live-day {
+  padding: 14px;
+  border-radius: .75rem;
+  background: var(--surface-container-low);
+}
+
+.atm-live-day p {
+  margin: 8px 0;
+}
+
+.atm-replan-request label {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--on-surface);
+}
+
+.atm-replan-request textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px;
+  border: 1px solid var(--outline-variant);
+  border-radius: 10px;
+  background: var(--surface-container-lowest);
+  color: var(--on-surface);
+  font: inherit;
+  resize: vertical;
+}
+
+.atm-replan-error {
+  margin: 0;
+  color: var(--error);
+  font-size: 13px;
+}
+
+.atm-schedule-box {
+  padding: var(--space-md);
+  border-radius: 0.75rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.atm-schedule-original {
+  background: var(--surface-container-low);
+}
+
+.atm-schedule-updated {
+  background: var(--surface-container);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+}
+
+.atm-schedule-box.selected-ring {
+  box-shadow: 0 0 0 2px rgba(185, 5, 56, 0.3);
+}
+
+.atm-schedule-box.selected-ring-teal {
+  box-shadow: 0 0 0 2px rgba(0, 104, 95, 0.35);
+}
+
+.atm-schedule-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: var(--space-sm);
+  padding-bottom: var(--space-xs);
+}
+
+.atm-schedule-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 24px;
+}
+
+.atm-flag-badge {
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 14px;
+  letter-spacing: 0.06em;
+  padding: 2px 8px;
+  border-radius: 0.25rem;
+}
+
+.atm-flag-hazard {
+  color: var(--tertiary);
+  background: rgba(255, 218, 214, 0.45);
+}
+
+.atm-flag-optimized {
+  color: var(--primary);
+  background: rgba(137, 245, 231, 0.45);
+}
+
+.atm-schedule-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--on-surface-variant);
+}
+
+.atm-schedule-updated .atm-schedule-list {
+  color: var(--on-surface);
+}
+
+.atm-schedule-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.atm-schedule-item--hazard {
+  padding: 8px;
+  border-radius: 0.5rem;
+  background: rgba(255, 218, 214, 0.35);
+  color: var(--on-surface);
+}
+
+.atm-schedule-item--highlight {
+  padding: 8px;
+  border-radius: 0.5rem;
+  background: var(--surface-container-lowest);
+  color: var(--on-surface);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+
+.atm-time-strong {
+  font-weight: 600;
+  color: var(--on-surface);
+  flex-shrink: 0;
+}
+
+.atm-time-hazard {
+  font-weight: 600;
+  color: var(--tertiary);
+  flex-shrink: 0;
+}
+
+.atm-time-teal {
+  font-weight: 600;
+  color: var(--primary);
+  flex-shrink: 0;
+}
+
+.atm-schedule-cost-row {
+  margin-top: var(--space-md);
+  padding-top: var(--space-sm);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  color: var(--on-surface-variant);
+}
+
+.atm-schedule-cost-row strong {
+  color: var(--on-surface);
+}
+
+.atm-governance-bar {
+  margin-top: var(--space-lg);
+  padding: var(--space-md);
+  border-radius: 0.75rem;
+  background: var(--surface-container-low);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+}
+
+.atm-governance-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--on-surface-variant);
+}
+
+.atm-governance-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  flex-shrink: 0;
+}
+
+.atm-btn-keep {
+  padding: 10px var(--space-md);
+  border-radius: 9999px;
+  background: var(--surface-container-high);
+  color: var(--on-surface);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 20px;
+  transition: background-color 0.15s ease;
+}
+
+.atm-btn-keep:hover {
+  background: var(--surface-variant);
+}
+
+.atm-btn-apply {
+  padding: 10px var(--space-lg);
+  border-radius: 9999px;
+  background: var(--primary);
+  color: var(--on-primary);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 20px;
+  box-shadow: 0 4px 10px rgba(0, 104, 95, 0.22);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  transition: background-color 0.15s ease;
+}
+
+.atm-btn-apply:hover {
+  background: var(--primary-container);
+}
+
+/* ==========================================================================
+   SECTION 7: NOTIFICATION & TELEMETRY AUDIT LOG
+   ========================================================================== */
+.atm-audit-card {
+  margin-bottom: var(--space-lg);
+  padding: var(--space-lg);
+  border-radius: 1rem;
+  background: var(--surface-container-lowest);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+}
+
+.atm-audit-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: var(--space-md);
+}
+
+.atm-audit-subtitle {
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--on-surface-variant);
+}
+
+.atm-config-link {
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  letter-spacing: 0.05em;
+  color: var(--primary);
+}
+
+.atm-config-link:hover {
+  text-decoration: underline;
+}
+
+.atm-audit-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.atm-audit-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: var(--space-sm);
+  border-radius: 0.5rem;
+  transition: background-color 0.15s ease;
+}
+
+.atm-audit-row:hover {
+  background: var(--surface-container-low);
+}
+
+.atm-audit-row--highlight {
+  background: var(--surface-container-low);
+}
+
+.atm-audit-left {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-sm);
+}
+
+.atm-audit-icon {
+  margin-top: 2px;
+}
+
+.atm-audit-icon--tertiary { color: var(--tertiary); }
+.atm-audit-icon--primary { color: var(--primary); }
+.atm-audit-icon--outline { color: var(--outline); }
+
+.atm-audit-msg {
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 20px;
+  color: var(--on-surface);
+}
+
+.atm-audit-source {
+  font-size: 10px;
+  line-height: 14px;
+  letter-spacing: 0.04em;
+  color: var(--on-surface-variant);
+}
+
+.atm-audit-time {
+  font-size: 10px;
+  line-height: 14px;
+  letter-spacing: 0.04em;
+  color: var(--on-surface-variant);
+  flex-shrink: 0;
+}
+
+/* ==========================================================================
+   SECTION 8: CONCIERGE BANNER & DISCLAIMER
+   ========================================================================== */
+.atm-concierge-banner {
+  border-radius: 1rem;
+  background: linear-gradient(90deg, var(--primary-container) 0%, var(--primary) 50%, var(--primary-container) 100%);
+  padding: var(--space-lg);
+  color: var(--on-primary);
+  box-shadow: 0 10px 25px -5px rgba(0, 104, 95, 0.25);
+  margin-bottom: var(--space-md);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+}
+
+.atm-concierge-eyebrow {
+  display: block;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 14px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--primary-fixed);
+}
+
+.atm-concierge-heading {
+  font-family: var(--font-body);
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 32px;
+  letter-spacing: -0.015em;
+  color: var(--on-primary);
+  margin-top: 4px;
+}
+
+.atm-concierge-desc {
+  font-size: 15px;
+  line-height: 24px;
+  color: var(--on-primary-container);
+  max-width: 42rem;
+  margin-top: 4px;
+  opacity: 0.9;
+}
+
+.atm-concierge-btn {
+  flex-shrink: 0;
+  padding: 12px var(--space-lg);
+  border-radius: 9999px;
+  background: var(--surface-container-lowest);
+  color: var(--primary);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 24px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  transition: background-color 0.15s ease;
+}
+
+.atm-concierge-btn:hover {
+  background: var(--surface-container);
+}
+
+.atm-disclaimer {
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 16px;
+  letter-spacing: 0.04em;
+  color: var(--on-surface-variant);
+  text-align: center;
+  max-width: 56rem;
+  margin: 0 auto;
+  font-style: italic;
+  padding: var(--space-sm) 0;
+}
+
+/* ==========================================================================
+   FOOTER
+   ========================================================================== */
+.atm-footer {
+  width: 100%;
+  background: var(--surface-container-low);
+  padding: var(--space-xl) 0 var(--space-lg);
+  box-shadow: 0 -1px 12px rgba(15, 23, 42, 0.02);
+}
+
+.atm-footer-inner {
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 0 var(--margin);
+}
+
+.atm-footer-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-xl);
+  margin-bottom: var(--space-xl);
+}
+
+.atm-footer-brand {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: var(--space-sm);
+}
+
+.atm-footer-desc {
+  font-size: 13px;
+  line-height: 1.625;
+  color: var(--on-surface-variant);
+  margin-bottom: var(--space-md);
+}
+
+.atm-footer-demo-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px;
+  border-radius: 9999px;
+  background: var(--surface-container);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 14px;
+  letter-spacing: 0.04em;
+  color: var(--on-surface-variant);
+}
+
+.atm-footer-title {
+  font-family: var(--font-body);
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 28px;
+  letter-spacing: -0.01em;
+  color: var(--on-surface);
+  margin-bottom: var(--space-md);
+}
+
+.atm-footer-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--on-surface-variant);
+}
+
+.atm-footer-link {
+  text-align: left;
+  font-size: 13px;
+  color: var(--on-surface-variant);
+  transition: color 0.15s ease;
+}
+
+.atm-footer-link:hover {
+  color: var(--primary);
+}
+
+.atm-footer-link--ai {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--primary);
+  font-weight: 500;
+}
+
+.atm-footer-bottom {
+  padding-top: var(--space-lg);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--on-surface-variant);
+}
+
+.atm-footer-tagline {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--on-surface-variant);
+}
+
+/* ==========================================================================
+   MODAL DIALOG
+   ========================================================================== */
+.atm-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: rgba(15, 23, 42, 0.45);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.atm-modal-card {
+  width: 100%;
+  max-width: 520px;
+  background: var(--surface-container-lowest);
+  border-radius: 1rem;
+  padding: var(--space-lg);
+  box-shadow: 0 24px 48px rgba(15, 23, 42, 0.18);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.atm-modal-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.atm-modal-title {
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 30px;
+  color: var(--on-surface);
+  margin-top: 4px;
+}
+
+.atm-modal-close {
+  padding: 6px;
+  border-radius: 9999px;
+  background: var(--surface-container-low);
+  color: var(--on-surface-variant);
+}
+
+.atm-modal-close:hover {
+  background: var(--surface-container-high);
+  color: var(--on-surface);
+}
+
+.atm-modal-body {
+  font-size: 14px;
+  line-height: 22px;
+  color: var(--on-surface-variant);
+}
+
+.atm-modal-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 0.75rem;
+  background: var(--surface-container-low);
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--on-surface-variant);
+}
+
+.atm-modal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* ==========================================================================
+   RESPONSIVE BREAKPOINTS
+   ========================================================================== */
+@media (max-width: 1024px) {
+  .atm-meta-top,
+  .atm-headline-row,
+  .atm-disruption-inner,
+  .atm-governance-bar {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .atm-disruption-right {
+    align-items: flex-start;
+  }
+
+  .atm-overview-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .atm-dest-visual,
+  .atm-overview-right {
+    grid-column: span 1 / span 1;
+  }
+
+  .atm-metric-mosaic {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .atm-comparison-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .atm-governance-actions {
+    width: 100%;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+}
+
+@media (max-width: 768px) {
+  .atm-nav {
+    display: none;
+  }
+
+  .atm-mobile-toggle {
+    display: inline-flex;
+  }
+
+  .atm-header-inner,
+  .atm-container,
+  .atm-footer-inner {
+    padding-left: 1.25rem;
+    padding-right: 1.25rem;
+  }
+
+  .atm-hero-heading {
+    font-size: 38px;
+    line-height: 46px;
+  }
+
+  .atm-waypoints-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .atm-telemetry-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .atm-baseline-card,
+  .atm-concierge-banner {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .atm-footer-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .atm-footer-bottom {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+}
+
+@media (max-width: 640px) {
+  .atm-assistant-pill {
+    display: none;
+  }
+
+  .atm-brand-word {
+    font-size: 30px;
+    line-height: 36px;
+  }
+
+  .atm-hero-actions {
+    flex-wrap: wrap;
+  }
+
+  .atm-audit-row {
+    flex-direction: column;
+  }
+}

@@ -73,6 +73,28 @@ class GraphExecutionTest(unittest.TestCase):
         model.assert_not_called()
         self.assertEqual(result["workflow_status"], "research_incomplete")
 
+    def test_missing_coordinates_skips_planner(self):
+        with patch("app.ai.graph.budget_analyzer") as budget, \
+             patch("app.ai.nodes.destination_service.get_destination_coordinates", new=AsyncMock(return_value=None)), \
+             patch("app.ai.nodes.create_gemini_model") as model:
+            result = run_graph({"user_request": "Plan a trip to Kyoto", "trip_details": {"destination": "Kyoto"}})
+        budget.assert_not_called()
+        model.assert_not_called()
+        self.assertEqual(result["workflow_status"], "research_incomplete")
+
+    def test_model_failure_is_reported_without_a_proposal(self):
+        with patch("app.ai.nodes.create_gemini_model", side_effect=RuntimeError("Gemini unavailable")), \
+             patch("app.ai.nodes.destination_service.get_destination_coordinates", new=AsyncMock(return_value={"latitude": 1, "longitude": 2})), \
+             patch("app.ai.nodes.destination_service.get_destination_places", new=AsyncMock(return_value=[])), \
+             patch("app.ai.nodes.weather_service.get_weather", new=AsyncMock(return_value={} )):
+            result = run_graph({
+                "user_request": "Plan a trip to Kyoto",
+                "trip_details": {"destination": "Kyoto", "start_date": "2026-12-01", "end_date": "2026-12-01"},
+            })
+        self.assertEqual(result["workflow_status"], "generation_failed")
+        self.assertIsNone(result["proposed_itinerary"])
+        self.assertTrue(any("Gemini unavailable" in error for error in result["validation_errors"]))
+
     def test_invalid_input_skips_budget_analyzer(self):
         with patch("app.ai.graph.budget_analyzer") as budget:
             result = run_graph({"user_request": "Hello"})

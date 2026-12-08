@@ -1,8 +1,27 @@
-@"
+# Environment files and local secrets
 .env
+.env.*
+!.env.example
+
+# Python environments, bytecode, and test caches
 .venv/
+venv/
 __pycache__/
-*.pyc
+*.py[cod]
+.pytest_cache/
+
+# Frontend dependencies and build output
+frontend/node_modules/
+frontend/dist/
+
+# Local databases and dumps
 *.db
 *.dump
-"@ | Set-Content .gitignore
+
+# IDE and operating system files
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
