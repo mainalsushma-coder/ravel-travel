@@ -40,6 +40,19 @@ def run_migrations_offline():
 
 
 def run_migrations_online():
+    # Database bootstrap passes its transaction-bound connection here so schema
+    # creation, equivalence verification, and Alembic stamping are atomic.
+    connection = config.attributes.get("connection")
+    if connection is not None:
+        context.configure(
+            connection=connection,
+            target_metadata=target_metadata,
+            compare_type=True
+        )
+        with context.begin_transaction():
+            context.run_migrations()
+        return
+
     connectable = engine_from_config(
         config.get_section(config.config_ini_section),
         prefix="sqlalchemy.",
@@ -52,7 +65,6 @@ def run_migrations_online():
             target_metadata=target_metadata,
             compare_type=True
         )
-
         with context.begin_transaction():
             context.run_migrations()
 

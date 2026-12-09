@@ -160,6 +160,7 @@ export default function LiveItineraryPage() {
         </div>
         <div className="live-header-actions">
           <button type="button" className="live-button secondary" onClick={() => navigate('/plan')}>Plan a trip</button>
+          <button type="button" className="live-button secondary" onClick={() => navigate('/assistant')}>Travel assistant</button>
           {trip && rows && <button
             type="button"
             className="live-button secondary"

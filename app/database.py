@@ -20,6 +20,9 @@ def _database_url_from_environment(environ=None):
     environ = os.environ if environ is None else environ
     database_url = environ.get("DATABASE_URL")
     if database_url:
+        # Render may expose PostgreSQL URLs without SQLAlchemy's driver name.
+        if database_url.startswith("postgres://"):
+            database_url = "postgresql://" + database_url.removeprefix("postgres://")
         return database_url
 
     names = ("DB_USER", "DB_PASSWORD", "DB_HOST", "DB_PORT", "DB_NAME")
@@ -39,7 +42,7 @@ def _database_url_from_environment(environ=None):
 DATABASE_URL = _database_url_from_environment()
 
 # Create database engine
-engine = create_engine(DATABASE_URL)
+engine = create_engine(DATABASE_URL, pool_pre_ping=True)
 
 # Create database sessions
 SessionLocal = sessionmaker(

@@ -41,6 +41,24 @@ export interface ItineraryRow {
   activities: string | null;
 }
 
+export interface ResearchItem {
+  category: 'destination' | 'weather' | 'transport' | 'accommodation';
+  title: string;
+  details: Record<string, unknown>;
+  source: { name: string; url: string; kind: 'provider' | 'official' | 'data' };
+}
+
+export interface ResearchResponse {
+  query: string;
+  destination: string | null;
+  origin: string | null;
+  results: ResearchItem[];
+  limitations: string[];
+}
+
+export interface AssistantMessage { role: 'user' | 'assistant'; content: string }
+export interface AssistantReply { answer: string; research: ResearchResponse; follow_up_question: string | null }
+
 export type ItineraryIntent = 'PLAN' | 'REPLAN';
 
 export interface ItineraryGenerateRequest {
@@ -49,7 +67,10 @@ export interface ItineraryGenerateRequest {
 }
 
 const TOKEN_KEY = 'ravel.access_token';
-const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000').replace(/\/+$/, '');
+const API_BASE_URL = (
+  import.meta.env.VITE_API_BASE_URL ||
+  (import.meta.env.DEV ? 'http://localhost:8000' : '')
+).replace(/\/+$/, '');
 
 export class ApiError extends Error {
   readonly status: number;
@@ -183,6 +204,10 @@ export function createTrip(input: TripCreate): Promise<Trip> {
 
 export function getTrips(): Promise<Trip[]> {
   return request('/api/trips');
+}
+
+export function chatWithAssistant(input: { message: string; history: AssistantMessage[]; trip_id?: string }): Promise<AssistantReply> {
+  return request('/api/assistant/chat', { method: 'POST', body: input });
 }
 
 export function getTrip(tripId: string): Promise<Trip> {

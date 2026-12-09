@@ -6,6 +6,7 @@ import { RegisterPage } from './components/RegisterPage';
 import { PlanTripPage } from './components/PlanTripPage';
 import LiveItineraryPage from './components/LiveItineraryPage';
 import ActiveTripMonitoringPage from './components/ActiveTripMonitoringPage';
+import TravelAssistantPage from './components/TravelAssistantPage';
 import heroMunnarPhoto from './assets/images/hero-munnar.jpg';
 import ootyPhoto from './assets/images/ooty.jpg';
 import goaPhoto from './assets/images/goa.jpg';
@@ -982,6 +983,7 @@ export default function App() {
         <Route path="/itinerary" element={<LiveItineraryPage />} />
         <Route path="/my-trips" element={<LiveItineraryPage />} />
         <Route path="/active-trip" element={<ActiveTripMonitoringPage />} />
+        <Route path="/assistant" element={<TravelAssistantPage />} />
         <Route path="*" element={<LandingPage />} />
       </Routes>
     </BrowserRouter>
