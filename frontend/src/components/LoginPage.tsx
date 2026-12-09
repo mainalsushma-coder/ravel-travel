@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useLocation, useNavigate, Link } from 'react-router-dom';
 import './LoginPage.css';
 import heroMunnarPhoto from '../assets/images/hero-munnar.jpg';
+import { errorMessage, loginUser } from '../api/client';
 
 interface LoginPageProps {
   onNavigateToSignUp?: () => void;
@@ -9,9 +10,11 @@ interface LoginPageProps {
 
 export const LoginPage: React.FC<LoginPageProps> = ({ onNavigateToSignUp }) => {
   const navigate = useNavigate();
+  const location = useLocation();
+  const redirectState = location.state as { email?: string; returnTo?: string; returnState?: unknown; message?: string } | null;
 
   // Form state
-  const [email, setEmail] = useState<string>('');
+  const [email, setEmail] = useState<string>(redirectState?.email ?? '');
   const [password, setPassword] = useState<string>('');
   const [showPassword, setShowPassword] = useState<boolean>(false);
   const [keepSignedIn, setKeepSignedIn] = useState<boolean>(true);
@@ -22,7 +25,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onNavigateToSignUp }) => {
   const [statusMessage, setStatusMessage] = useState<{
     type: 'info' | 'error';
     text: string;
-  } | null>(null);
+  } | null>(() => redirectState?.message ? { type: 'info', text: redirectState.message } : null);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
 
   // Email format regex: standard RFC 5322 simplified pattern
@@ -59,7 +62,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onNavigateToSignUp }) => {
     }
   };
 
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setStatusMessage(null);
 
@@ -90,32 +93,28 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onNavigateToSignUp }) => {
       return;
     }
 
-    // Inform user of connection attempt (no hardcoded credentials or fake auth)
     setIsSubmitting(true);
-    setStatusMessage({
-      type: 'info',
-      text: `Connecting ${email.trim()} to RAVEL authentication service... Backend identity provider will authenticate your session.`,
-    });
-
-    // Reset submission state after informing user
-    setTimeout(() => {
+    try {
+      const profile = await loginUser({ email: email.trim(), password }, keepSignedIn);
+      setStatusMessage({ type: 'info', text: `Welcome, ${profile.name}.` });
+      const requestedPath = redirectState?.returnTo;
+      const returnTo = requestedPath?.startsWith('/') && !requestedPath.startsWith('//')
+        ? requestedPath
+        : '/plan';
+      navigate(returnTo, { replace: true, state: redirectState?.returnState });
+    } catch (error) {
+      setStatusMessage({ type: 'error', text: errorMessage(error, 'Unable to sign in. Please try again.') });
+    } finally {
       setIsSubmitting(false);
-    }, 2000);
+    }
   };
 
   const handleForgotPassword = (e: React.MouseEvent) => {
     e.preventDefault();
-    if (!email.trim() || !validateEmailFormat(email)) {
-      setStatusMessage({
-        type: 'info',
-        text: 'Please enter your email address above, then click "Forgot password?" to receive a recovery link.',
-      });
-    } else {
-      setStatusMessage({
-        type: 'info',
-        text: `Password reset instructions will be dispatched to ${email.trim()} once the identity service is verified.`,
-      });
-    }
+    setStatusMessage({
+      type: 'info',
+      text: 'Password recovery is not available yet. Contact support if you cannot access your account.',
+    });
   };
 
   const handleCreateAccountClick = (e: React.MouseEvent) => {

@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import './RegisterPage.css';
 import heroMunnarPhoto from '../assets/images/hero-munnar.jpg';
+import { errorMessage, registerUser } from '../api/client';
 
 export const RegisterPage: React.FC = () => {
+  const navigate = useNavigate();
 
   // Form states
   const [fullName, setFullName] = useState<string>('');
@@ -105,7 +107,7 @@ export const RegisterPage: React.FC = () => {
     }
   };
 
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setStatusMessage(null);
 
@@ -167,16 +169,16 @@ export const RegisterPage: React.FC = () => {
       return;
     }
 
-    // Form is completely valid. Provide clear status notification without fake auth
     setIsSubmitting(true);
-    setStatusMessage({
-      type: 'info',
-      text: `Account details verified for ${fullName.trim()} (${email.trim()}). Backend registration service integration is in progress.`,
-    });
-
-    setTimeout(() => {
+    try {
+      await registerUser({ name: fullName.trim(), email: email.trim(), password });
+      setStatusMessage({ type: 'info', text: 'Your account was created. Sign in to start planning.' });
+      navigate('/login', { replace: true, state: { email: email.trim() } });
+    } catch (error) {
+      setStatusMessage({ type: 'error', text: errorMessage(error, 'Unable to create your account. Please try again.') });
+    } finally {
       setIsSubmitting(false);
-    }, 2000);
+    }
   };
 
   return (
