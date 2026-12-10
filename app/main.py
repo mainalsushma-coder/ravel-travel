@@ -16,6 +16,7 @@ from app.routers.itinerary import router as itinerary_router
 from app.routers.destination import router as destination_router
 from app.routers.assistant import router as assistant_router
 from app.routers.hotels import router as hotels_router
+from app.routers.transport import router as transport_router
 
 from app.security import get_current_user
 from app.models import User
@@ -78,3 +79,4 @@ app.include_router(itinerary_router)
 app.include_router(destination_router)
 app.include_router(assistant_router)
 app.include_router(hotels_router)
+app.include_router(transport_router)
