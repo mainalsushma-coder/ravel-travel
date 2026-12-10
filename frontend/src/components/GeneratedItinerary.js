@@ -20,7 +20,20 @@ function formatRupees(value) {
   return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(value);
 }
 
-function GeneratedItinerary({ trip, itinerary, submittedPlan, onModify, onPrint }) {
+function formatFlightTime(value) {
+  if (!value) return null;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? value : date.toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
+}
+
+function formatFlightDuration(minutes) {
+  if (minutes == null || !Number.isFinite(minutes)) return null;
+  const hours = Math.floor(minutes / 60);
+  const remaining = minutes % 60;
+  return hours ? `${hours}h ${remaining}m` : `${remaining}m`;
+}
+
+function GeneratedItinerary({ trip, itinerary, submittedPlan, onModify, onPrint, flightResponse, flightSearchPending, flightSearchError, flightMappingUnavailable, googleFlightsUrl }) {
   const days = [...itinerary].sort((a, b) => a.day_number - b.day_number);
   const [reviewed, setReviewed] = useState(false);
   const [shareStatus, setShareStatus] = useState('');
@@ -85,8 +98,38 @@ function GeneratedItinerary({ trip, itinerary, submittedPlan, onModify, onPrint 
         h('div', null, h('span', null, 'Trip budget'), h('strong', null, `${formatRupees(trip.budget)} total`)),
         h('div', null, h('span', null, 'Transport preference'), h('strong', null, submittedPlan.transport)),
       ),
-      h('section', { className: 'pi-generated-summary pi-generated-provider-status', 'aria-label': 'Provider integration status' },
-        h('div', null, h('span', null, 'Transport availability'), h('strong', null, 'Unavailable · provider integration pending')),
+      h('section', { className: 'pi-generated-summary pi-generated-provider-status', 'aria-label': 'Transport availability' },
+        h('div', null, h('span', null, 'Transport availability'), h('strong', null, submittedPlan.transport === 'Flight' ? 'Live flight search' : 'Unavailable - provider integration pending')),
+        submittedPlan.transport === 'Flight' ? h('div', { className: 'pi-flight-results', 'aria-live': 'polite' },
+          flightMappingUnavailable
+            ? h('p', { role: 'status' }, 'Live search is unavailable for this airport. Search Google Flights for options.')
+            : flightSearchPending
+              ? h('p', { role: 'status' }, 'Searching live flight options...')
+              : flightSearchError
+                ? h('p', { role: 'alert' }, `Flight search failed: ${flightSearchError}`)
+                : flightResponse?.results?.length
+                  ? h(React.Fragment, null,
+                    h('p', { className: 'pi-generated-provider-note' }, `${flightResponse.source ? `Provider: ${flightResponse.source}` : ''}${flightResponse.retrieved_at ? ` | Retrieved ${formatFlightTime(flightResponse.retrieved_at)}` : ''}`),
+                    ...flightResponse.results.map((flight, index) => h('article', { className: 'pi-flight-card', key: `${flight.airline ?? 'flight'}-${index}` },
+                      h('div', { className: 'pi-flight-airline' }, flight.airline_logo ? h('img', { src: flight.airline_logo, alt: '', loading: 'lazy' }) : null, flight.airline ? h('strong', null, flight.airline) : null),
+                      ...flight.segments.map((segment, segmentIndex) => h('div', { className: 'pi-flight-segment', key: `${flight.airline ?? 'flight'}-${segmentIndex}` },
+                        segment.flight_number ? h('strong', null, segment.flight_number) : null,
+                        h('span', null, `${segment.departure?.name ?? segment.departure?.code ?? 'Departure'}${formatFlightTime(segment.departure?.timestamp) ? ` - ${formatFlightTime(segment.departure.timestamp)}` : ''}`),
+                        h('span', null, `-> ${segment.arrival?.name ?? segment.arrival?.code ?? 'Arrival'}${formatFlightTime(segment.arrival?.timestamp) ? ` - ${formatFlightTime(segment.arrival.timestamp)}` : ''}`),
+                      )),
+                      h('div', { className: 'pi-flight-details' },
+                        formatFlightDuration(flight.total_duration_minutes) ? h('span', null, formatFlightDuration(flight.total_duration_minutes)) : null,
+                        flight.stops != null ? h('span', null, flight.stops === 0 ? 'Nonstop' : `${flight.stops} stop${flight.stops === 1 ? '' : 's'}`) : null,
+                        flight.price != null ? h('strong', null, `${flight.currency ?? ''} ${flight.price}`.trim()) : null,
+                      ),
+                    )),
+                  )
+                  : flightResponse
+                    ? h('p', { role: 'status' }, 'No flight results were found for these dates.')
+                    : h('p', { role: 'alert' }, 'Flight search could not start because airport or travel date details are missing.'),
+          googleFlightsUrl && !flightSearchPending && (flightMappingUnavailable || flightSearchError || !flightResponse?.results?.length)
+            ? h('a', { className: 'pi-hotel-booking-link', href: googleFlightsUrl, target: '_blank', rel: 'noreferrer' }, 'Open Google Flights') : null,
+        ) : null,
       ),
       h('section', { className: 'pi-generated-hotels', 'aria-labelledby': 'generated-hotels-heading' },
         h('div', { className: 'pi-hotels-heading' },

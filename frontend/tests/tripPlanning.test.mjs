@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -134,6 +135,73 @@ test('generated view renders backend activities and dates without a Munnar fallb
   assert.match(html, /Searching live hotel results/);
   assert.doesNotMatch(html, /Hotels.*provider integration pending/);
   assert.doesNotMatch(html, /Munnar/);
+});
+
+test('generated view displays flight results only for Flight selection', () => {
+  const flightResponse = {
+    status: 'results', source: 'Google Flights', retrieved_at: '2027-01-01T10:00:00Z',
+    results: [{
+      airline: 'Ravel Air', airline_logo: 'https://example.test/logo.png',
+      segments: [{ flight_number: 'RA 123', departure: { name: 'Kempegowda International Airport', code: 'BLR', timestamp: '2027-01-10T05:00:00Z' }, arrival: { name: 'Indira Gandhi International Airport', code: 'DEL', timestamp: '2027-01-10T08:00:00Z' } }],
+      total_duration_minutes: 180, stops: 0, price: 6200, currency: 'INR', travel_class: 'Economy', booking_token: 'opaque-token',
+    }],
+  };
+  const flightHtml = renderToStaticMarkup(React.createElement(GeneratedItinerary, {
+    trip, itinerary: rows, submittedPlan: { ...plan, transport: 'Flight' }, flightResponse,
+    onModify: () => {}, onPrint: () => {},
+  }));
+  assert.match(flightHtml, /Ravel Air/);
+  assert.match(flightHtml, /RA 123/);
+  assert.match(flightHtml, /Nonstop/);
+  assert.match(flightHtml, /INR 6200/);
+  assert.match(flightHtml, /Google Flights/);
+  assert.doesNotMatch(flightHtml, /provider integration pending/);
+
+  for (const transport of ['Train', 'Bus']) {
+    const html = renderToStaticMarkup(React.createElement(GeneratedItinerary, {
+      trip, itinerary: rows, submittedPlan: { ...plan, transport }, flightResponse,
+      onModify: () => {}, onPrint: () => {},
+    }));
+    assert.match(html, /provider integration pending/);
+    assert.doesNotMatch(html, /Ravel Air/);
+  }
+});
+
+test('generated flight view handles loading, errors, and safe fallback links', () => {
+  const render = props => renderToStaticMarkup(React.createElement(GeneratedItinerary, {
+    trip, itinerary: rows, submittedPlan: { ...plan, transport: 'Flight' },
+    onModify: () => {}, onPrint: () => {}, ...props,
+  }));
+  assert.match(render({ flightSearchPending: true }), /Searching live flight options/);
+  const errorHtml = render({ flightSearchError: 'Provider timed out', googleFlightsUrl: 'https://www.google.com/travel/flights?q=Flights%20from%20Bangalore' });
+  assert.match(errorHtml, /Flight search failed: Provider timed out/);
+  assert.match(errorHtml, /href="https:\/\/www.google.com\/travel\/flights\?q=Flights%20from%20Bangalore"/);
+  assert.doesNotMatch(errorHtml, /opaque-token/);
+  assert.doesNotMatch(render({ flightSearchError: 'Provider timed out' }), /<a[^>]+Open Google Flights/);
+});
+
+test('parent uses the same recovered plan for flight search and generated view', async () => {
+  const source = await readFile(new URL('../src/components/PersonalizedItineraryPage.tsx', import.meta.url), 'utf8');
+  assert.match(source, /const effectivePlan = \{/);
+  assert.match(source, /submittedPlan=\{effectivePlan\}/);
+  assert.match(source, /searchFlights\(\{[\s\S]*?outbound_date: effectivePlan\.startDate[\s\S]*?return_date: effectivePlan\.endDate[\s\S]*?adults: Math\.min\(9, Math\.max\(1, effectivePlan\.travellers \|\| 1\)\)/);
+  assert.match(source, /effectivePlan\?\.transport\?\.toLowerCase\(\) !== 'flight'/);
+  assert.match(source, /setFlightResponse\(null\)/);
+  assert.match(source, /transport: routerState\?\.transport \?\? recoveredPlan\?\.transport \?\? 'Not specified'/);
+});
+
+test('recovered transport synchronizes the selected transit option without unrelated resets', async () => {
+  const source = await readFile(new URL('../src/components/PersonalizedItineraryPage.tsx', import.meta.url), 'utf8');
+  assert.match(source, /useEffect\(\(\) => \{\s*setSelectedTransitId\(mapInitialTransitFilter\(effectivePlan\.transport\)\);\s*\}, \[effectivePlan\.transport\]\);/);
+  assert.match(source, /if \(lower\.includes\('bus'\)\) return 'sleeper-bus';/);
+  assert.match(source, /if \(lower\.includes\('flight'\)\) return 'flight-cab';/);
+  assert.match(source, /return 'rail-cab';/);
+});
+
+test('recovered Flight transport controls flight option visibility', async () => {
+  const source = await readFile(new URL('../src/components/PersonalizedItineraryPage.tsx', import.meta.url), 'utf8');
+  assert.match(source, /const visibleTransitOptions = filteredTransitOptions\.filter\(opt =>\s*!\(effectivePlan\.transport\.toLowerCase\(\) === 'flight' && opt\.id === 'flight-cab'\)\);/);
+  assert.doesNotMatch(source, /visibleTransitOptions = filteredTransitOptions\.filter\(opt =>\s*!\(routerState\?\.transport/);
 });
 
 test('missing itinerary days are rejected instead of falling back to sample content', async () => {

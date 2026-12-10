@@ -972,6 +972,19 @@ export function PersonalizedItineraryPage() {
     routerState?.generatedTrip && routerState.generatedItinerary?.length ? 'idle' : recoveryTripId ? 'loading' : 'idle'
   );
   const [recoveryMessage, setRecoveryMessage] = useState('');
+  const recoveredPlan = storedPlanMatches ? storedRecovery?.plan : undefined;
+  const effectivePlan = {
+    destination: routerState?.destination ?? recoveredPlan?.destination ?? recovered?.trip.destination ?? '',
+    origin: routerState?.origin ?? recoveredPlan?.origin ?? recovered?.trip.starting_city ?? '',
+    startDate: routerState?.startDate ?? recoveredPlan?.startDate ?? recovered?.trip.start_date ?? '',
+    endDate: routerState?.endDate ?? recoveredPlan?.endDate ?? recovered?.trip.end_date ?? '',
+    travellers: routerState?.travellers ?? recoveredPlan?.travellers ?? recovered?.trip.travellers ?? 1,
+    groupType: routerState?.groupType ?? recoveredPlan?.groupType ?? '',
+    transport: routerState?.transport ?? recoveredPlan?.transport ?? 'Not specified',
+    budget: routerState?.budget ?? recoveredPlan?.budget ?? '',
+    preferences: routerState?.preferences ?? recoveredPlan?.preferences ?? [],
+    pace: routerState?.pace ?? recoveredPlan?.pace ?? '',
+  };
   useEffect(() => {
     if (!recoveryTripId || (routerState?.generatedTrip && routerState.generatedItinerary?.length)) return;
     let active = true;
@@ -995,8 +1008,11 @@ export function PersonalizedItineraryPage() {
   const [selectedStayId, setSelectedStayId] = useState<string>('tea-sanctuary');
   const [transitFilter, setTransitFilter] = useState<TransitFilter>('All Modes');
   const [selectedTransitId, setSelectedTransitId] = useState<string>(() =>
-    mapInitialTransitFilter(routerState?.transport)
+    mapInitialTransitFilter(effectivePlan?.transport)
   );
+  useEffect(() => {
+    setSelectedTransitId(mapInitialTransitFilter(effectivePlan.transport));
+  }, [effectivePlan.transport]);
   const [modalInfo, setModalInfo] = useState<ModalInfo | null>(null);
   const [actionToast, setActionToast] = useState<string | null>(null);
   const [approvedDraft, setApprovedDraft] = useState<boolean>(false);
@@ -1005,29 +1021,30 @@ export function PersonalizedItineraryPage() {
   const [flightSearchError, setFlightSearchError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (routerState?.transport?.toLowerCase() !== 'flight') {
-      return;
-    }
-    const departure = airportForCity(routerState.origin);
-    const arrival = airportForCity(routerState.destination);
-    if (!departure || !arrival || !routerState.startDate || !routerState.endDate) {
-      return;
-    }
     let active = true;
-    setFlightSearchPending(true);
-    setFlightSearchError(null);
     setFlightResponse(null);
+    setFlightSearchError(null);
+    setFlightSearchPending(false);
+    if (effectivePlan?.transport?.toLowerCase() !== 'flight') {
+      return () => { active = false; };
+    }
+    const departure = airportForCity(effectivePlan.origin);
+    const arrival = airportForCity(effectivePlan.destination);
+    if (!departure || !arrival || !effectivePlan.startDate || !effectivePlan.endDate) {
+      return () => { active = false; };
+    }
+    setFlightSearchPending(true);
     searchFlights({
       departure_id: departure,
       arrival_id: arrival,
-      outbound_date: routerState.startDate,
-      return_date: routerState.endDate,
-      adults: Math.min(9, Math.max(1, routerState.travellers || 1)),
+      outbound_date: effectivePlan.startDate,
+      return_date: effectivePlan.endDate,
+      adults: Math.min(9, Math.max(1, effectivePlan.travellers || 1)),
     }).then(response => { if (active) setFlightResponse(response); })
       .catch(error => { if (active) setFlightSearchError(error instanceof Error ? error.message : 'Live flight search is unavailable.'); })
       .finally(() => { if (active) setFlightSearchPending(false); });
     return () => { active = false; };
-  }, [routerState?.transport, routerState?.origin, routerState?.destination, routerState?.startDate, routerState?.endDate, routerState?.travellers]);
+  }, [effectivePlan?.transport, effectivePlan?.origin, effectivePlan?.destination, effectivePlan?.startDate, effectivePlan?.endDate, effectivePlan?.travellers]);
 
   /* ---- Derive summary labels from router state OR exact Stitch sample defaults ---- */
   const hasSubmittedTrip = Boolean(routerState?.destination || routerState?.origin || routerState?.startDate);
@@ -1073,12 +1090,18 @@ export function PersonalizedItineraryPage() {
       : TRANSIT_OPTIONS.filter(opt => opt.filterCategory === transitFilter);
 
   const visibleTransitOptions = filteredTransitOptions.filter(opt =>
-    !(routerState?.transport?.toLowerCase() === 'flight' && opt.id === 'flight-cab'));
-  const flightMappingUnavailable = routerState?.transport?.toLowerCase() === 'flight'
-    && (!airportForCity(routerState.origin) || !airportForCity(routerState.destination));
-  const googleFlightsUrl = `https://www.google.com/travel/flights?q=${encodeURIComponent(
-    `Flights from ${routerState?.origin ?? ''} to ${routerState?.destination ?? ''} on ${routerState?.startDate ?? ''} returning ${routerState?.endDate ?? ''}`
-  )}`;
+    !(effectivePlan.transport.toLowerCase() === 'flight' && opt.id === 'flight-cab'));
+  const flightMappingUnavailable = effectivePlan.transport.toLowerCase() === 'flight'
+    && (!airportForCity(effectivePlan.origin) || !airportForCity(effectivePlan.destination));
+  const flightQuery = [
+    effectivePlan.origin && `Flights from ${effectivePlan.origin}`,
+    effectivePlan.destination && `to ${effectivePlan.destination}`,
+    effectivePlan.startDate && `on ${effectivePlan.startDate}`,
+    effectivePlan.endDate && `returning ${effectivePlan.endDate}`,
+  ].filter(Boolean).join(' ');
+  const googleFlightsUrl = flightQuery
+    ? `https://www.google.com/travel/flights?q=${encodeURIComponent(flightQuery)}`
+    : undefined;
 
   const activeTransitOption =
     TRANSIT_OPTIONS.find(opt => opt.id === selectedTransitId) ?? TRANSIT_OPTIONS[0];
@@ -1151,18 +1174,12 @@ export function PersonalizedItineraryPage() {
       <GeneratedItinerary
         trip={recovered.trip}
         itinerary={recovered.itinerary}
-        submittedPlan={{
-          destination: routerState?.destination ?? storedRecovery?.plan?.destination ?? recovered.trip.destination,
-          origin: routerState?.origin ?? storedRecovery?.plan?.origin ?? recovered.trip.starting_city ?? '',
-          startDate: routerState?.startDate ?? storedRecovery?.plan?.startDate ?? recovered.trip.start_date,
-          endDate: routerState?.endDate ?? storedRecovery?.plan?.endDate ?? recovered.trip.end_date,
-          travellers: routerState?.travellers ?? storedRecovery?.plan?.travellers ?? recovered.trip.travellers,
-          groupType: routerState?.groupType ?? storedRecovery?.plan?.groupType ?? '',
-          transport: routerState?.transport ?? storedRecovery?.plan?.transport ?? 'Not specified',
-          budget: routerState?.budget ?? storedRecovery?.plan?.budget ?? '',
-          preferences: routerState?.preferences ?? storedRecovery?.plan?.preferences ?? [],
-          pace: routerState?.pace ?? storedRecovery?.plan?.pace ?? '',
-        }}
+        submittedPlan={effectivePlan}
+        flightResponse={flightResponse}
+        flightSearchPending={flightSearchPending}
+        flightSearchError={flightSearchError}
+        flightMappingUnavailable={flightMappingUnavailable}
+        googleFlightsUrl={googleFlightsUrl}
         onModify={() => {
           const planState = { ...(routerState ?? storedRecovery?.plan ?? {}) };
           delete planState.generatedTrip;
@@ -1826,13 +1843,13 @@ export function PersonalizedItineraryPage() {
                   })}
                 </div>
 
-                {routerState?.transport?.toLowerCase() === 'flight' && (
+                {effectivePlan.transport.toLowerCase() === 'flight' && (
                   <div className="pi-flight-results" aria-live="polite">
                     <h3 className="pi-flight-heading">Live flight search</h3>
                     {flightMappingUnavailable ? (
-                      <p role="status">Airport mapping is unavailable for {routerState.origin || 'your origin'} or {routerState.destination || 'your destination'}. <a href={googleFlightsUrl} target="_blank" rel="noreferrer">Search Google Flights</a>.</p>
-                    ) : !routerState.startDate || !routerState.endDate ? (
-                      <p role="status">Enter travel dates to search live flight options.</p>
+                      <p role="status">Airport mapping is unavailable for {effectivePlan.origin || 'your origin'} or {effectivePlan.destination || 'your destination'}. {googleFlightsUrl && <a href={googleFlightsUrl} target="_blank" rel="noreferrer">Search Google Flights</a>}.</p>
+                    ) : !effectivePlan.startDate || !effectivePlan.endDate ? (
+                      <p role="status">Travel dates are missing. {googleFlightsUrl && <a href={googleFlightsUrl} target="_blank" rel="noreferrer">Search Google Flights</a>}.</p>
                     ) : flightSearchPending ? (
                       <p role="status">Searching live flight options…</p>
                     ) : flightSearchError ? (
