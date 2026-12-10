@@ -41,6 +41,30 @@ export interface ItineraryRow {
   activities: string | null;
 }
 
+export interface HotelSearchResult {
+  name: string;
+  location?: string | null;
+  rating?: number | null;
+  review_count?: number | null;
+  price_per_night?: number | null;
+  total_price?: number | null;
+  thumbnail?: string | null;
+  booking_link?: string | null;
+}
+
+export interface HotelSearchResponse {
+  source: string;
+  results: HotelSearchResult[];
+  limitations: string[];
+}
+
+export interface HotelSearchParams {
+  destination: string;
+  check_in: string;
+  check_out: string;
+  adults: number;
+}
+
 export type ItineraryIntent = 'PLAN' | 'REPLAN';
 
 export interface ItineraryGenerateRequest {
@@ -50,8 +74,8 @@ export interface ItineraryGenerateRequest {
 
 const TOKEN_KEY = 'ravel.access_token';
 const API_BASE_URL = (
-  import.meta.env.VITE_API_BASE_URL ||
-  (import.meta.env.DEV ? 'http://localhost:8000' : 'https://ravel-travel.onrender.com')
+  import.meta.env?.VITE_API_BASE_URL ||
+  (import.meta.env?.DEV ? 'http://localhost:8000' : 'https://ravel-travel.onrender.com')
 ).replace(/\/+$/, '');
 
 export class ApiError extends Error {
@@ -194,6 +218,16 @@ export function getTrip(tripId: string): Promise<Trip> {
 
 export function getItineraries(tripId: string): Promise<ItineraryRow[]> {
   return request(`/trips/${encodeURIComponent(tripId)}/itineraries/`);
+}
+
+export function searchHotels(params: HotelSearchParams): Promise<HotelSearchResponse> {
+  const query = new URLSearchParams({
+    destination: params.destination,
+    check_in: params.check_in,
+    check_out: params.check_out,
+    adults: String(params.adults),
+  });
+  return request(`/api/hotels/search?${query.toString()}`, { authenticated: false });
 }
 
 export function generateItinerary(

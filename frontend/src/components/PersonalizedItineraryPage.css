@@ -111,6 +111,76 @@
   overflow-wrap: anywhere;
 }
 
+.pi-generated-hotels {
+  margin: 2rem 0;
+}
+
+.pi-hotels-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1rem;
+}
+
+.pi-hotels-heading .pi-generated-provider-note {
+  margin: 0.25rem 0 0;
+  padding: 0;
+  background: transparent;
+}
+
+.pi-hotels-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 1rem;
+}
+
+.pi-hotel-card {
+  overflow: hidden;
+  background: #fff;
+  border: 1px solid #e3e2e0;
+  border-radius: 1rem;
+}
+
+.pi-hotel-image {
+  display: block;
+  width: 100%;
+  height: 180px;
+  object-fit: cover;
+  background: #f4f3f1;
+}
+
+.pi-hotel-content {
+  padding: 1rem 1.25rem;
+}
+
+.pi-hotel-content h3 {
+  margin: 0 0 0.35rem;
+  font-size: 1.05rem;
+}
+
+.pi-hotel-content p {
+  margin: 0.3rem 0;
+}
+
+.pi-hotel-location {
+  color: #565e74;
+}
+
+.pi-hotel-booking-link {
+  display: inline-block;
+  margin-top: 0.75rem;
+  color: #00685f;
+  font-weight: 700;
+}
+
+.pi-generated-hotel-message {
+  padding: 1rem 1.25rem;
+  color: #3d4947;
+  background: #fff;
+  border: 1px solid #e3e2e0;
+  border-radius: 0.75rem;
+}
+
 .pi-generated-provider-note,
 .pi-generated-budget-note {
   padding: 1rem 1.25rem;

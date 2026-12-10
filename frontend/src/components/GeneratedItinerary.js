@@ -1,4 +1,5 @@
-import React, { createElement as h, useState } from 'react';
+import React, { createElement as h, useEffect, useState } from 'react';
+import { errorMessage, searchHotels } from '../api/client.ts';
 
 function formatDate(value) {
   const date = new Date(`${value}T00:00:00Z`);
@@ -23,6 +24,23 @@ function GeneratedItinerary({ trip, itinerary, submittedPlan, onModify, onPrint 
   const days = [...itinerary].sort((a, b) => a.day_number - b.day_number);
   const [reviewed, setReviewed] = useState(false);
   const [shareStatus, setShareStatus] = useState('');
+  const [hotelState, setHotelState] = useState({ status: 'loading', results: [], error: '' });
+
+  useEffect(() => {
+    let active = true;
+    setHotelState({ status: 'loading', results: [], error: '' });
+    searchHotels({
+      destination: trip.destination,
+      check_in: trip.start_date,
+      check_out: trip.end_date,
+      adults: trip.travellers,
+    }).then(response => {
+      if (active) setHotelState({ status: 'success', results: response.results || [], error: '' });
+    }).catch(error => {
+      if (active) setHotelState({ status: 'error', results: [], error: errorMessage(error, 'Hotel search is unavailable right now.') });
+    });
+    return () => { active = false; };
+  }, [trip.destination, trip.start_date, trip.end_date, trip.travellers]);
 
   const share = async () => {
     const summary = `RAVEL itinerary for ${trip.destination}, ${formatDate(trip.start_date)} – ${formatDate(trip.end_date)}`;
@@ -67,12 +85,40 @@ function GeneratedItinerary({ trip, itinerary, submittedPlan, onModify, onPrint 
         h('div', null, h('span', null, 'Trip budget'), h('strong', null, `${formatRupees(trip.budget)} total`)),
         h('div', null, h('span', null, 'Transport preference'), h('strong', null, submittedPlan.transport)),
       ),
-      h('p', { className: 'pi-generated-provider-note' },
-        'Hotel bookings, transport availability, activity timings, locations, and live prices are not provided by the itinerary service. Provider integrations are pending; no booking or availability is implied.',
-      ),
       h('section', { className: 'pi-generated-summary pi-generated-provider-status', 'aria-label': 'Provider integration status' },
-        h('div', null, h('span', null, 'Hotels'), h('strong', null, 'Unavailable · provider integration pending')),
         h('div', null, h('span', null, 'Transport availability'), h('strong', null, 'Unavailable · provider integration pending')),
+      ),
+      h('section', { className: 'pi-generated-hotels', 'aria-labelledby': 'generated-hotels-heading' },
+        h('div', { className: 'pi-hotels-heading' },
+          h('div', null,
+            h('h2', { id: 'generated-hotels-heading', className: 'pi-section-heading' }, 'Hotels'),
+            h('p', { className: 'pi-generated-provider-note' }, 'Live Google Hotels search results. Availability and prices can change.'),
+          ),
+        ),
+        hotelState.status === 'loading'
+          ? h('p', { className: 'pi-generated-hotel-message', role: 'status' }, 'Searching live hotel results…')
+          : null,
+        hotelState.status === 'error'
+          ? h('p', { className: 'pi-generated-hotel-message', role: 'alert' }, `Hotel search failed: ${hotelState.error}`)
+          : null,
+        hotelState.status === 'success' && hotelState.results.length === 0
+          ? h('p', { className: 'pi-generated-hotel-message', role: 'status' }, 'No hotel results were found for these dates and destination.')
+          : null,
+        hotelState.status === 'success' && hotelState.results.length
+          ? h('div', { className: 'pi-hotels-grid' }, ...hotelState.results.map((hotel, index) => h('article', {
+            key: `${hotel.name}-${index}`, className: 'pi-hotel-card',
+          },
+          hotel.thumbnail ? h('img', { className: 'pi-hotel-image', src: hotel.thumbnail, alt: hotel.name, loading: 'lazy' }) : null,
+          h('div', { className: 'pi-hotel-content' },
+            h('h3', null, hotel.name),
+            hotel.location ? h('p', { className: 'pi-hotel-location' }, hotel.location) : null,
+            hotel.rating != null ? h('p', null, `Rating: ${hotel.rating}${hotel.review_count != null ? ` · ${hotel.review_count} reviews` : ''}`) : hotel.review_count != null ? h('p', null, `${hotel.review_count} reviews`) : null,
+            hotel.price_per_night != null ? h('p', null, `Per night: ${formatRupees(hotel.price_per_night)}`) : null,
+            hotel.total_price != null ? h('p', null, `Total: ${formatRupees(hotel.total_price)}`) : null,
+            hotel.booking_link ? h('a', { className: 'pi-hotel-booking-link', href: hotel.booking_link, target: '_blank', rel: 'noreferrer' }, 'View booking options') : null,
+          ),
+          )))
+          : null,
       ),
       h('section', { className: 'pi-generated-days', 'aria-labelledby': 'generated-days-heading' },
         h('h2', { id: 'generated-days-heading', className: 'pi-section-heading' }, 'Day-by-day itinerary'),

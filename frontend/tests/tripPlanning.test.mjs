@@ -130,6 +130,9 @@ test('generated view renders backend activities and dates without a Munnar fallb
   assert.match(html, /Visit Gulbarga Fort/);
   assert.match(html, /11 January 2027/);
   assert.match(html, /₹40,000 total/);
+  assert.match(html, /Live Google Hotels search results/);
+  assert.match(html, /Searching live hotel results/);
+  assert.doesNotMatch(html, /Hotels.*provider integration pending/);
   assert.doesNotMatch(html, /Munnar/);
 });
 
