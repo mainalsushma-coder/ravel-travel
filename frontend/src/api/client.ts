@@ -51,7 +51,7 @@ export interface ItineraryGenerateRequest {
 const TOKEN_KEY = 'ravel.access_token';
 const API_BASE_URL = (
   import.meta.env.VITE_API_BASE_URL ||
-  (import.meta.env.DEV ? 'http://localhost:8000' : '')
+  (import.meta.env.DEV ? 'http://localhost:8000' : 'https://ravel-travel.onrender.com')
 ).replace(/\/+$/, '');
 
 export class ApiError extends Error {

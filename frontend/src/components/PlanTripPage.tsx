@@ -1,5 +1,9 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { createTrip, errorMessage, generateItinerary, getTrips, updatePreferences } from '../api/client';
+import type { Trip } from '../api/client';
+import { createAndGenerateItinerary, createSingleFlight } from '../api/tripPlanning';
+import type { PlanningFormValues } from '../api/tripPlanning';
 import type { TripPlanState } from './PersonalizedItineraryPage';
 import './PlanTripPage.css';
 import ootyPhoto from '../assets/images/ooty.jpg';
@@ -31,13 +35,13 @@ const TRENDING_DESTINATIONS: TrendingDestination[] = [
 
 type GroupType = 'Solo' | 'Couple' | 'Family' | 'Friends';
 type Transport = 'Train' | 'Bus' | 'Flight' | 'Car / Road Trip' | 'No Preference';
-type Budget = 'Below ₹5,000' | '₹5,000–₹10,000' | '₹10,000–₹20,000' | 'Above ₹20,000';
+type Budget = 'Below ₹5,000' | '₹5,000 to <₹10,000' | '₹10,000–₹20,000' | 'Above ₹20,000';
 type Preference = 'Adventure' | 'Relaxation' | 'Culture & Heritage' | 'Food & Cuisine' | 'Nature & Wilderness' | 'Art & Architecture';
 type Pace = 'Unhurried' | 'Balanced' | 'High Energy';
 
 const GROUP_TYPES: GroupType[] = ['Solo', 'Couple', 'Family', 'Friends'];
 const TRANSPORTS: Transport[] = ['Train', 'Bus', 'Flight', 'Car / Road Trip', 'No Preference'];
-const BUDGETS: Budget[] = ['Below ₹5,000', '₹5,000–₹10,000', '₹10,000–₹20,000', 'Above ₹20,000'];
+const BUDGETS: Budget[] = ['Below ₹5,000', '₹5,000 to <₹10,000', '₹10,000–₹20,000', 'Above ₹20,000'];
 const PREFERENCES: Preference[] = ['Adventure', 'Relaxation', 'Culture & Heritage', 'Food & Cuisine', 'Nature & Wilderness', 'Art & Architecture'];
 const PACES: Pace[] = ['Unhurried', 'Balanced', 'High Energy'];
 
@@ -473,9 +477,16 @@ export function PlanTripPage() {
   /* ---- validation ---- */
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitted, setSubmitted] = useState(false);
+  const [generating, setGenerating] = useState(false);
+  const [generationStep, setGenerationStep] = useState('');
+  const [generationError, setGenerationError] = useState('');
+  const [creationUncertain, setCreationUncertain] = useState(false);
 
   const destInputRef = useRef<HTMLInputElement>(null);
   const originInputRef = useRef<HTMLInputElement>(null);
+  const pendingTripRef = useRef<Trip | null>(null);
+  const pendingPlanRef = useRef<PlanningFormValues | null>(null);
+  const submissionGuard = useRef(createSingleFlight());
 
   /* ---- progress calculation ---- */
   const calcProgress = () => {
@@ -559,27 +570,69 @@ export function PlanTripPage() {
     return errs;
   };
 
+  const runGeneration = (plan: PlanningFormValues, existingTrip: Trip | null) => {
+    setGenerating(true);
+    setGenerationError('');
+    setGenerationStep(existingTrip ? 'Generating your AI itinerary…' : 'Preparing your trip…');
+    void submissionGuard.current(async () => {
+      try {
+        const { trip, itinerary } = await createAndGenerateItinerary({
+          plan,
+          existingTrip,
+          onTripCreated: createdTrip => {
+            pendingTripRef.current = createdTrip;
+            sessionStorage.setItem('ravel.recovery_trip', JSON.stringify({ tripId: createdTrip.id, plan }));
+            setGenerationStep('Trip created. Generating your AI itinerary…');
+          },
+          onStep: setGenerationStep,
+          api: { updatePreferences, createTrip, getTrips, generateItinerary },
+        });
+        navigate('/itinerary', {
+          state: {
+            ...plan,
+            generatedTrip: trip,
+            generatedItinerary: itinerary,
+          } satisfies TripPlanState,
+        });
+      } catch (error) {
+        if (error && typeof error === 'object' && 'creationUncertain' in error && error.creationUncertain) {
+          setCreationUncertain(true);
+        }
+        setGenerationError(errorMessage(error, 'We could not generate your itinerary. Please try again.'));
+        setGenerationStep('');
+      } finally {
+        setGenerating(false);
+      }
+    });
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setSubmitted(true);
     const errs = validate();
     setErrors(errs);
-    if (Object.keys(errs).length === 0) {
-      navigate('/itinerary', {
-        state: {
-          destination: destination.trim(),
-          origin: origin.trim(),
-          startDate,
-          endDate,
-          travellers,
-          groupType,
-          transport,
-          budget,
-          preferences,
-          pace,
-        } satisfies TripPlanState,
-      });
-    }
+    if (Object.keys(errs).length > 0 || generating || creationUncertain) return;
+
+    const plan: PlanningFormValues = {
+      destination: destination.trim(),
+      origin: origin.trim(),
+      startDate,
+      endDate,
+      travellers,
+      groupType,
+      transport,
+      budget,
+      preferences,
+      pace,
+    };
+    pendingPlanRef.current = plan;
+    pendingTripRef.current = null;
+    runGeneration(plan, null);
+  };
+
+  const retryGeneration = () => {
+    if (generating || !pendingTripRef.current || !pendingPlanRef.current) return;
+    runGeneration(pendingPlanRef.current, pendingTripRef.current);
   };
 
   /* ---- filtered suggestions ---- */
@@ -967,15 +1020,30 @@ export function PlanTripPage() {
               )}
 
               <div className="pt-submit-wrap">
-                <button type="submit" className="pt-submit-btn">
+                {generationStep && (
+                  <p className="pt-generation-status" role="status" aria-live="polite">
+                    <span className="pt-generation-spinner" aria-hidden="true" />
+                    {generationStep}
+                  </p>
+                )}
+                {generationError && (
+                  <div className="pt-generation-error" role="alert" aria-live="assertive">
+                    <p>{generationError}</p>
+                    {pendingTripRef.current && (
+                      <button type="button" className="pt-generation-retry" onClick={retryGeneration} disabled={generating}>
+                        Retry itinerary generation
+                      </button>
+                    )}
+                  </div>
+                )}
+                <button type="submit" className="pt-submit-btn" disabled={generating || creationUncertain}>
                   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                     <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
                   </svg>
-                  Generate My Itinerary
+                  {generating ? 'Generating Itinerary…' : 'Generate My Itinerary'}
                 </button>
                 <p className="pt-submit-note">
-                  RAVEL's AI agents will coordinate transport, hotels, attractions and weather for your trip.
-                  Backend integration coming soon.
+                  RAVEL saves your trip preferences and asks the AI planner to build a day-by-day itinerary.
                 </p>
               </div>
             </form>

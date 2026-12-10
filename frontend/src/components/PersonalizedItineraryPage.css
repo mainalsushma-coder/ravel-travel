@@ -56,6 +56,130 @@
   -webkit-font-smoothing: antialiased;
 }
 
+.pi-generated-page {
+  --font-body: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+}
+
+.pi-generated-header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem clamp(1rem, 5vw, 4rem);
+  background: rgba(250, 249, 246, 0.94);
+  border-bottom: 1px solid #e3e2e0;
+}
+
+.pi-generated-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.pi-generated-main {
+  width: min(100% - 2rem, 1100px);
+  margin: 3rem auto;
+}
+
+.pi-generated-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 1rem;
+  margin: 2rem 0 1rem;
+  padding: 1.25rem;
+  background: #fff;
+  border: 1px solid #e3e2e0;
+  border-radius: 1rem;
+}
+
+.pi-generated-summary div {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.pi-generated-summary span,
+.pi-generated-day-date {
+  color: #565e74;
+  font-size: 0.8rem;
+}
+
+.pi-generated-summary strong {
+  overflow-wrap: anywhere;
+}
+
+.pi-generated-provider-note,
+.pi-generated-budget-note {
+  padding: 1rem 1.25rem;
+  color: #3d4947;
+  background: #f4f3f1;
+  border-radius: 0.75rem;
+}
+
+.pi-generated-days {
+  display: grid;
+  gap: 1rem;
+  margin: 2rem 0;
+}
+
+.pi-generated-day {
+  padding: 1.5rem;
+  background: #fff;
+  border: 1px solid #e3e2e0;
+  border-radius: 1rem;
+  box-shadow: 0 8px 24px rgba(26, 28, 26, 0.04);
+}
+
+.pi-generated-day-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.pi-generated-day-number {
+  color: #00685f;
+  font-weight: 700;
+}
+
+.pi-generated-day-title {
+  margin: 0.5rem 0;
+  font: 600 1.35rem/1.4 var(--font-body);
+}
+
+.pi-generated-day-description {
+  color: #3d4947;
+}
+
+.pi-generated-activities {
+  display: grid;
+  gap: 0.65rem;
+  padding-left: 1.25rem;
+}
+
+.pi-generated-activities li {
+  padding-left: 0.25rem;
+}
+
+.pi-generated-missing {
+  color: #565e74;
+  font-style: italic;
+}
+
+@media (max-width: 600px) {
+  .pi-generated-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .pi-generated-main {
+    margin-top: 2rem;
+  }
+}
+
 .pi-icon {
   display: inline-block;
   flex-shrink: 0;

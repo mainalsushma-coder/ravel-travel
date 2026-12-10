@@ -1,5 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { getItineraries, getTrip } from '../api/client';
+import type { ItineraryRow, Trip } from '../api/client';
+import { loadTripItinerary } from '../api/tripPlanning';
+import GeneratedItinerary from './GeneratedItinerary';
 import './PersonalizedItineraryPage.css';
 import heroMunnarItineraryPhoto from '../assets/images/itinerary-munnar-hero.jpg';
 import teaBungalowPhoto from '../assets/images/itinerary-tea-bungalow.jpg';
@@ -20,6 +24,8 @@ export interface TripPlanState {
   budget?: string;
   preferences?: string[];
   pace?: string;
+  generatedTrip?: Trip;
+  generatedItinerary?: ItineraryRow[];
 }
 
 type DayKey = 'day1' | 'day2' | 'day3';
@@ -921,6 +927,45 @@ export function PersonalizedItineraryPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const routerState = (location.state as TripPlanState | null) ?? null;
+  const [storedRecovery] = useState(() => {
+    try {
+      const value = sessionStorage.getItem('ravel.recovery_trip');
+      return value ? JSON.parse(value) as { tripId?: string; plan?: TripPlanState } : null;
+    } catch {
+      return null;
+    }
+  });
+  const storedPlanMatches = !routerState?.destination || (
+    storedRecovery?.plan?.destination === routerState.destination &&
+    storedRecovery?.plan?.startDate === routerState.startDate &&
+    storedRecovery?.plan?.endDate === routerState.endDate
+  );
+  const recoveryTripId = routerState?.generatedTrip?.id || (storedPlanMatches ? storedRecovery?.tripId : undefined);
+  const [recovered, setRecovered] = useState<{ trip: Trip; itinerary: ItineraryRow[] } | null>(() =>
+    routerState?.generatedTrip && routerState.generatedItinerary?.length
+      ? { trip: routerState.generatedTrip, itinerary: routerState.generatedItinerary }
+      : null
+  );
+  const [recoveryStatus, setRecoveryStatus] = useState<'idle' | 'loading' | 'empty' | 'error'>(() =>
+    routerState?.generatedTrip && routerState.generatedItinerary?.length ? 'idle' : recoveryTripId ? 'loading' : 'idle'
+  );
+  const [recoveryMessage, setRecoveryMessage] = useState('');
+  useEffect(() => {
+    if (!recoveryTripId || (routerState?.generatedTrip && routerState.generatedItinerary?.length)) return;
+    let active = true;
+    setRecoveryStatus('loading');
+    void loadTripItinerary(recoveryTripId, { getTrip, getItineraries }).then(value => {
+      if (!active) return;
+      setRecovered(value);
+      setRecoveryStatus('idle');
+    }).catch(error => {
+      if (!active) return;
+      const message = error instanceof Error ? error.message : 'The saved itinerary could not be loaded.';
+      setRecoveryMessage(message);
+      setRecoveryStatus(/no itinerary days|no complete generated itinerary/i.test(message) ? 'empty' : 'error');
+    });
+    return () => { active = false; };
+  }, [recoveryTripId, routerState?.generatedTrip, routerState?.generatedItinerary]);
 
   /* ---- Interactive state ---- */
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -1042,6 +1087,56 @@ export function PersonalizedItineraryPage() {
       },
     });
   };
+
+  if (recovered) {
+    return (
+      <GeneratedItinerary
+        trip={recovered.trip}
+        itinerary={recovered.itinerary}
+        submittedPlan={{
+          destination: routerState?.destination ?? storedRecovery?.plan?.destination ?? recovered.trip.destination,
+          origin: routerState?.origin ?? storedRecovery?.plan?.origin ?? recovered.trip.starting_city ?? '',
+          startDate: routerState?.startDate ?? storedRecovery?.plan?.startDate ?? recovered.trip.start_date,
+          endDate: routerState?.endDate ?? storedRecovery?.plan?.endDate ?? recovered.trip.end_date,
+          travellers: routerState?.travellers ?? storedRecovery?.plan?.travellers ?? recovered.trip.travellers,
+          groupType: routerState?.groupType ?? storedRecovery?.plan?.groupType ?? '',
+          transport: routerState?.transport ?? storedRecovery?.plan?.transport ?? 'Not specified',
+          budget: routerState?.budget ?? storedRecovery?.plan?.budget ?? '',
+          preferences: routerState?.preferences ?? storedRecovery?.plan?.preferences ?? [],
+          pace: routerState?.pace ?? storedRecovery?.plan?.pace ?? '',
+        }}
+        onModify={() => {
+          const planState = { ...(routerState ?? storedRecovery?.plan ?? {}) };
+          delete planState.generatedTrip;
+          delete planState.generatedItinerary;
+          navigate('/plan', { state: planState });
+        }}
+        onPrint={() => window.print()}
+      />
+    );
+  }
+
+  if (recoveryStatus === 'loading') {
+    return <main className="pi-page pi-generated-page pi-generated-main" role="status"><h1 className="pi-page-heading">Loading your saved itinerary</h1><p className="pi-page-subhead">Retrieving the trip and generated days from Ravel.</p></main>;
+  }
+
+  if (recoveryStatus === 'empty' || recoveryStatus === 'error') {
+    return <main className="pi-page pi-generated-page pi-generated-main" role="alert"><h1 className="pi-page-heading">{recoveryStatus === 'empty' ? 'No generated itinerary is available' : 'Unable to load your itinerary'}</h1><p className="pi-page-subhead">{recoveryMessage}</p><button type="button" className="pi-btn-modify" onClick={() => navigate('/plan', { state: routerState ?? storedRecovery?.plan })}>Return to trip planning</button></main>;
+  }
+
+  if (routerState?.destination || routerState?.origin || routerState?.startDate) {
+    return (
+      <main className="pi-page pi-generated-page pi-generated-main" role="alert">
+        <h1 className="pi-page-heading">No generated itinerary is available</h1>
+        <p className="pi-page-subhead">
+          The trip details were submitted, but the backend did not return a valid itinerary. No sample itinerary has been substituted.
+        </p>
+        <button type="button" className="pi-btn-modify" onClick={() => navigate('/plan', { state: routerState })}>
+          Return to trip planning
+        </button>
+      </main>
+    );
+  }
 
   return (
     <div className="pi-page">

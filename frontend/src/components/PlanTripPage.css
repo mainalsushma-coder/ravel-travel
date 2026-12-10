@@ -940,6 +940,60 @@ input[type="date"].pt-text-input {
   text-align: center;
 }
 
+.pt-submit-btn:disabled {
+  cursor: wait;
+  opacity: 0.72;
+  transform: none;
+}
+
+.pt-generation-status {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+  margin: 0 0 1rem;
+  color: var(--primary);
+  font-weight: 600;
+}
+
+.pt-generation-spinner {
+  width: 1rem;
+  height: 1rem;
+  border: 2px solid rgba(0, 104, 95, 0.2);
+  border-top-color: var(--primary);
+  border-radius: 50%;
+  animation: pt-spin 0.8s linear infinite;
+}
+
+.pt-generation-error {
+  margin: 0 0 1rem;
+  padding: 0.85rem 1rem;
+  color: #8a1c1c;
+  background: #fff0ef;
+  border: 1px solid #f1b8b4;
+  border-radius: 0.75rem;
+  text-align: left;
+}
+
+.pt-generation-error p {
+  margin: 0;
+}
+
+.pt-generation-retry {
+  margin-top: 0.65rem;
+  padding: 0.45rem 0.75rem;
+  color: #00685f;
+  background: #fff;
+  border: 1px solid #8bbdb8;
+  border-radius: 0.5rem;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+@keyframes pt-spin {
+  to { transform: rotate(360deg); }
+}
+
 .pt-submit-btn {
   display: inline-flex;
   align-items: center;
