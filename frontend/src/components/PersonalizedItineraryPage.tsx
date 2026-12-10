@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { getItineraries, getTrip } from '../api/client';
+import { getItineraries, getTrip, searchFlights } from '../api/client';
+import type { FlightOption, FlightSearchResponse } from '../api/client';
 import type { ItineraryRow, Trip } from '../api/client';
 import { loadTripItinerary } from '../api/tripPlanning';
 import GeneratedItinerary from './GeneratedItinerary';
@@ -919,6 +920,27 @@ function mapInitialTransitFilter(transport?: string): string {
   return 'rail-cab';
 }
 
+const CITY_AIRPORTS: Record<string, string> = {
+  bengaluru: 'BLR', bangalore: 'BLR', delhi: 'DEL', mumbai: 'BOM', hyderabad: 'HYD', chennai: 'MAA',
+};
+
+function airportForCity(city?: string): string | null {
+  return city ? CITY_AIRPORTS[city.trim().toLocaleLowerCase()] ?? null : null;
+}
+
+function formatFlightTime(value: string | null | undefined): string | null {
+  if (!value) return null;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? value : date.toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
+}
+
+function formatFlightDuration(minutes: number | null | undefined): string | null {
+  if (minutes == null || !Number.isFinite(minutes)) return null;
+  const hours = Math.floor(minutes / 60);
+  const remaining = minutes % 60;
+  return hours ? `${hours}h ${remaining}m` : `${remaining}m`;
+}
+
 /* ==========================================================================
    MAIN COMPONENT
    ========================================================================== */
@@ -978,6 +1000,34 @@ export function PersonalizedItineraryPage() {
   const [modalInfo, setModalInfo] = useState<ModalInfo | null>(null);
   const [actionToast, setActionToast] = useState<string | null>(null);
   const [approvedDraft, setApprovedDraft] = useState<boolean>(false);
+  const [flightResponse, setFlightResponse] = useState<FlightSearchResponse | null>(null);
+  const [flightSearchPending, setFlightSearchPending] = useState(false);
+  const [flightSearchError, setFlightSearchError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (routerState?.transport?.toLowerCase() !== 'flight') {
+      return;
+    }
+    const departure = airportForCity(routerState.origin);
+    const arrival = airportForCity(routerState.destination);
+    if (!departure || !arrival || !routerState.startDate || !routerState.endDate) {
+      return;
+    }
+    let active = true;
+    setFlightSearchPending(true);
+    setFlightSearchError(null);
+    setFlightResponse(null);
+    searchFlights({
+      departure_id: departure,
+      arrival_id: arrival,
+      outbound_date: routerState.startDate,
+      return_date: routerState.endDate,
+      adults: Math.min(9, Math.max(1, routerState.travellers || 1)),
+    }).then(response => { if (active) setFlightResponse(response); })
+      .catch(error => { if (active) setFlightSearchError(error instanceof Error ? error.message : 'Live flight search is unavailable.'); })
+      .finally(() => { if (active) setFlightSearchPending(false); });
+    return () => { active = false; };
+  }, [routerState?.transport, routerState?.origin, routerState?.destination, routerState?.startDate, routerState?.endDate, routerState?.travellers]);
 
   /* ---- Derive summary labels from router state OR exact Stitch sample defaults ---- */
   const hasSubmittedTrip = Boolean(routerState?.destination || routerState?.origin || routerState?.startDate);
@@ -1021,6 +1071,14 @@ export function PersonalizedItineraryPage() {
     transitFilter === 'All Modes'
       ? TRANSIT_OPTIONS
       : TRANSIT_OPTIONS.filter(opt => opt.filterCategory === transitFilter);
+
+  const visibleTransitOptions = filteredTransitOptions.filter(opt =>
+    !(routerState?.transport?.toLowerCase() === 'flight' && opt.id === 'flight-cab'));
+  const flightMappingUnavailable = routerState?.transport?.toLowerCase() === 'flight'
+    && (!airportForCity(routerState.origin) || !airportForCity(routerState.destination));
+  const googleFlightsUrl = `https://www.google.com/travel/flights?q=${encodeURIComponent(
+    `Flights from ${routerState?.origin ?? ''} to ${routerState?.destination ?? ''} on ${routerState?.startDate ?? ''} returning ${routerState?.endDate ?? ''}`
+  )}`;
 
   const activeTransitOption =
     TRANSIT_OPTIONS.find(opt => opt.id === selectedTransitId) ?? TRANSIT_OPTIONS[0];
@@ -1727,7 +1785,7 @@ export function PersonalizedItineraryPage() {
                 </div>
 
                 <div className="pi-transit-list">
-                  {filteredTransitOptions.map(opt => {
+                  {visibleTransitOptions.map(opt => {
                     const isActive = opt.id === selectedTransitId;
                     return (
                       <article key={opt.id} className="pi-transit-card">
@@ -1767,6 +1825,52 @@ export function PersonalizedItineraryPage() {
                     );
                   })}
                 </div>
+
+                {routerState?.transport?.toLowerCase() === 'flight' && (
+                  <div className="pi-flight-results" aria-live="polite">
+                    <h3 className="pi-flight-heading">Live flight search</h3>
+                    {flightMappingUnavailable ? (
+                      <p role="status">Airport mapping is unavailable for {routerState.origin || 'your origin'} or {routerState.destination || 'your destination'}. <a href={googleFlightsUrl} target="_blank" rel="noreferrer">Search Google Flights</a>.</p>
+                    ) : !routerState.startDate || !routerState.endDate ? (
+                      <p role="status">Enter travel dates to search live flight options.</p>
+                    ) : flightSearchPending ? (
+                      <p role="status">Searching live flight options…</p>
+                    ) : flightSearchError ? (
+                      <p role="alert">{flightSearchError}</p>
+                    ) : flightResponse?.results.length ? (
+                      <>
+                        <p className="pi-flight-meta">{flightResponse.source && `Provider: ${flightResponse.source}`}{flightResponse.retrieved_at && ` · Retrieved ${formatFlightTime(flightResponse.retrieved_at)}`}</p>
+                        <div className="pi-flight-grid">
+                          {flightResponse.results.map((flight: FlightOption, index) => (
+                            <article className="pi-flight-card" key={`${flight.airline ?? 'flight'}-${index}`}>
+                              <div className="pi-flight-airline">
+                                {flight.airline_logo && <img src={flight.airline_logo} alt="" />}
+                                {flight.airline && <strong>{flight.airline}</strong>}
+                              </div>
+                              {flight.segments.map((segment, segmentIndex) => (
+                                <div className="pi-flight-segment" key={`${segment.flight_number ?? 'segment'}-${segmentIndex}`}>
+                                  {segment.flight_number && <strong>{segment.flight_number}</strong>}
+                                  <span>{[segment.departure?.name, segment.departure?.code].filter(Boolean).join(' · ')}</span>
+                                  {formatFlightTime(segment.departure?.timestamp) && <time>{formatFlightTime(segment.departure?.timestamp)}</time>}
+                                  <span>to {[segment.arrival?.name, segment.arrival?.code].filter(Boolean).join(' · ')}</span>
+                                  {formatFlightTime(segment.arrival?.timestamp) && <time>{formatFlightTime(segment.arrival?.timestamp)}</time>}
+                                </div>
+                              ))}
+                              <div className="pi-flight-details">
+                                {formatFlightDuration(flight.total_duration_minutes) && <span>{formatFlightDuration(flight.total_duration_minutes)}</span>}
+                                {flight.stops != null && <span>{flight.stops === 0 ? 'Nonstop' : `${flight.stops} stop${flight.stops === 1 ? '' : 's'}`}</span>}
+                                {(flight.price != null || flight.currency) && <strong>{[flight.currency, flight.price].filter(value => value != null && value !== '').join(' ')}</strong>}
+                                {flight.travel_class && <span>{flight.travel_class}</span>}
+                              </div>
+                            </article>
+                          ))}
+                        </div>
+                      </>
+                    ) : flightResponse ? (
+                      <p role="status">No flight results were found for these dates.</p>
+                    ) : null}
+                  </div>
+                )}
 
                 {/* Arrival Impact Insight */}
                 <div className="pi-impact-callout">

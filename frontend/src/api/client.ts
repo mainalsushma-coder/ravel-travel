@@ -65,6 +65,48 @@ export interface HotelSearchParams {
   adults: number;
 }
 
+export interface FlightAirport {
+  name: string | null;
+  code: string | null;
+  timestamp: string | null;
+}
+
+export interface FlightSegment {
+  airline: string | null;
+  flight_number: string | null;
+  departure: FlightAirport | null;
+  arrival: FlightAirport | null;
+  duration_minutes: number | null;
+}
+
+export interface FlightOption {
+  airline: string | null;
+  airline_logo: string | null;
+  segments: FlightSegment[];
+  total_duration_minutes: number | null;
+  stops: number | null;
+  price: number | string | null;
+  currency: string | null;
+  travel_class: string | null;
+  booking_token: string | null;
+}
+
+export interface FlightSearchResponse {
+  status: 'results' | 'no_results';
+  source: string | null;
+  retrieved_at: string | null;
+  results: FlightOption[];
+  limitations: string[];
+}
+
+export interface FlightSearchParams {
+  departure_id: string;
+  arrival_id: string;
+  outbound_date: string;
+  return_date?: string;
+  adults: number;
+}
+
 export type ItineraryIntent = 'PLAN' | 'REPLAN';
 
 export interface ItineraryGenerateRequest {
@@ -228,6 +270,19 @@ export function searchHotels(params: HotelSearchParams): Promise<HotelSearchResp
     adults: String(params.adults),
   });
   return request(`/api/hotels/search?${query.toString()}`, { authenticated: false });
+}
+
+export function searchFlights(params: FlightSearchParams): Promise<FlightSearchResponse> {
+  const queryParams: Record<string, string> = {
+    departure_id: params.departure_id,
+    arrival_id: params.arrival_id,
+    outbound_date: params.outbound_date,
+    adults: String(params.adults),
+  };
+  if (params.return_date) queryParams.return_date = params.return_date;
+  return request(`/api/transport/flights/search?${new URLSearchParams(queryParams).toString()}`, {
+    authenticated: false,
+  });
 }
 
 export function generateItinerary(
