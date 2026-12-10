@@ -11,6 +11,7 @@ router = APIRouter(prefix="/api/transport", tags=["Transport"])
 
 @router.get("/flights/search", response_model=FlightSearchResponse)
 async def flight_search(
+    *,
     departure_id: str = Query(min_length=1, max_length=8),
     arrival_id: str = Query(min_length=1, max_length=8),
     outbound_date: date,
