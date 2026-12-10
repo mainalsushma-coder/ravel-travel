@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { searchHotels, type HotelResult } from '../api/client';
 import './PersonalizedItineraryPage.css';
 import heroMunnarItineraryPhoto from '../assets/images/itinerary-munnar-hero.jpg';
 import teaBungalowPhoto from '../assets/images/itinerary-tea-bungalow.jpg';
@@ -933,6 +934,9 @@ export function PersonalizedItineraryPage() {
   const [modalInfo, setModalInfo] = useState<ModalInfo | null>(null);
   const [actionToast, setActionToast] = useState<string | null>(null);
   const [approvedDraft, setApprovedDraft] = useState<boolean>(false);
+  const [hotelResults, setHotelResults] = useState<HotelResult[] | null>(null);
+  const [hotelSearchPending, setHotelSearchPending] = useState(false);
+  const [hotelSearchError, setHotelSearchError] = useState<string | null>(null);
 
   /* ---- Derive summary labels from router state OR exact Stitch sample defaults ---- */
   const hasSubmittedTrip = Boolean(routerState?.destination || routerState?.origin || routerState?.startDate);
@@ -940,6 +944,29 @@ export function PersonalizedItineraryPage() {
   const displayDestination = routerState?.destination?.trim()
     ? routerState.destination.trim()
     : 'Munnar, Kerala';
+
+  useEffect(() => {
+    if (!routerState?.destination || !routerState.startDate || !routerState.endDate) return;
+    let active = true;
+    setHotelSearchPending(true);
+    setHotelSearchError(null);
+    searchHotels({
+      destination: routerState.destination,
+      check_in: routerState.startDate,
+      check_out: routerState.endDate,
+      adults: Math.max(1, routerState.travellers || 2),
+    }).then(response => {
+      if (active) setHotelResults(response.results);
+    }).catch(error => {
+      if (active) {
+        setHotelResults(null);
+        setHotelSearchError(error instanceof Error ? error.message : 'Live hotel search is unavailable.');
+      }
+    }).finally(() => {
+      if (active) setHotelSearchPending(false);
+    });
+    return () => { active = false; };
+  }, [routerState?.destination, routerState?.startDate, routerState?.endDate, routerState?.travellers]);
 
   const displayDestinationSub = routerState?.origin?.trim()
     ? `From ${routerState.origin.trim()} (Sample Plan)`
@@ -1530,14 +1557,43 @@ export function PersonalizedItineraryPage() {
                 <div className="pi-section-top-row">
                   <div>
                     <span className="pi-micro-eyebrow">Lodging Intelligence</span>
-                    <h2 id="stays-heading" className="pi-section-heading">Recommended Stays</h2>
+                    <h2 id="stays-heading" className="pi-section-heading">Hotels</h2>
                   </div>
                   <span className="pi-section-aside-note">
-                    Sample estimates based on connected boutique partners
+                    {hotelResults !== null ? 'Live SerpAPI Google Hotels · INR · separate from itinerary content' : 'Sample estimates · not live hotel results'}
                   </span>
                 </div>
 
-                <div className="pi-stays-grid">
+                {hotelSearchPending && <p role="status">Searching live hotel listings…</p>}
+                {hotelSearchError && <p role="status">Live hotel search unavailable: {hotelSearchError} Showing sample stays.</p>}
+                {hotelResults !== null && hotelResults.length === 0 && !hotelSearchPending && (
+                  <p role="status">No live hotel results were returned for these dates. No sample listings are substituted.</p>
+                )}
+                {hotelResults && hotelResults.length > 0 && (
+                  <div className="pi-stays-grid">
+                    {hotelResults.map((hotel, index) => (
+                      <article className="pi-stay-card" key={`${hotel.name}-${index}`}>
+                        <div className="pi-stay-upper">
+                          {hotel.thumbnail && <img className="pi-stay-image" src={hotel.thumbnail} alt={hotel.name} loading="lazy" />}
+                          <div className="pi-stay-info">
+                            <h3 className="pi-stay-name">{hotel.name}</h3>
+                            {hotel.location && <div className="pi-stay-location"><PiIcon name="pin_drop" size={16} /><span>{hotel.location}</span></div>}
+                            {hotel.rating !== null && <div>{hotel.rating} / 5{hotel.review_count !== null ? ` · ${hotel.review_count} reviews` : ''}</div>}
+                          </div>
+                        </div>
+                        {(hotel.price_per_night || hotel.total_price) && (
+                          <div className="pi-stay-price-bar">
+                            <span className="pi-stay-price">{hotel.price_per_night || hotel.total_price}</span>
+                            <span className="pi-stay-price-unit">{hotel.price_per_night ? ' / night' : ' total'}</span>
+                          </div>
+                        )}
+                        {hotel.booking_link && <a className="pi-stay-select-btn" href={hotel.booking_link} target="_blank" rel="noreferrer">View provider</a>}
+                      </article>
+                    ))}
+                  </div>
+                )}
+
+                {hotelResults === null && <div className="pi-stays-grid">
                   {STAY_OPTIONS.map(stay => {
                     const isSelected = stay.id === selectedStayId;
                     return (
@@ -1594,7 +1650,7 @@ export function PersonalizedItineraryPage() {
                       </article>
                     );
                   })}
-                </div>
+                </div>}
 
                 <div className="pi-policy-note">
                   <PiIcon name="policy" size={14} />

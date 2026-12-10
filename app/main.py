@@ -1,4 +1,11 @@
 import os
+from pathlib import Path
+
+from dotenv import load_dotenv
+
+# Local development may keep secrets in the workspace's parent directory.
+# Existing process/Render environment values always take precedence.
+load_dotenv(Path(__file__).resolve().parents[2] / ".env", override=False)
 
 from fastapi import FastAPI, Depends
 from fastapi.middleware.cors import CORSMiddleware
@@ -8,6 +15,7 @@ from app.routers.trips import router as trips_router
 from app.routers.itinerary import router as itinerary_router
 from app.routers.destination import router as destination_router
 from app.routers.assistant import router as assistant_router
+from app.routers.hotels import router as hotels_router
 
 from app.security import get_current_user
 from app.models import User
@@ -69,3 +77,4 @@ app.include_router(trips_router)
 app.include_router(itinerary_router)
 app.include_router(destination_router)
 app.include_router(assistant_router)
+app.include_router(hotels_router)

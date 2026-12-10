@@ -1270,6 +1270,7 @@
   border-radius: 0.75rem;
   background-size: cover;
   background-position: center;
+  object-fit: cover;
 }
 
 .pi-stay-info {

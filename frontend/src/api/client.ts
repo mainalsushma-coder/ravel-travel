@@ -56,6 +56,23 @@ export interface ResearchResponse {
   limitations: string[];
 }
 
+export interface HotelResult {
+  name: string;
+  location: string | null;
+  rating: number | null;
+  review_count: number | null;
+  price_per_night: string | null;
+  total_price: string | null;
+  thumbnail: string | null;
+  booking_link: string | null;
+}
+
+export interface HotelSearchResponse {
+  source: string;
+  results: HotelResult[];
+  limitations: string[];
+}
+
 export interface AssistantMessage { role: 'user' | 'assistant'; content: string }
 export interface AssistantReply { answer: string; research: ResearchResponse; follow_up_question: string | null }
 
@@ -216,6 +233,13 @@ export function getTrip(tripId: string): Promise<Trip> {
 
 export function getItineraries(tripId: string): Promise<ItineraryRow[]> {
   return request(`/trips/${encodeURIComponent(tripId)}/itineraries/`);
+}
+
+export function searchHotels(input: {
+  destination: string; check_in: string; check_out: string; adults: number;
+}): Promise<HotelSearchResponse> {
+  const query = new URLSearchParams({ ...input, adults: String(input.adults), currency: 'INR' });
+  return request<HotelSearchResponse>(`/api/hotels/search?${query.toString()}`);
 }
 
 export function generateItinerary(
