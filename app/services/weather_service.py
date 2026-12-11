@@ -12,12 +12,14 @@ logger = logging.getLogger(__name__)
 
 WEATHER_URL = "https://api.open-meteo.com/v1/forecast"
 CACHE_TTL_SECONDS = 30 * 60
+RATE_LIMIT_COOLDOWN_SECONDS = 5 * 60
 COORDINATE_PRECISION = 2
 MAX_CACHE_ENTRIES = 1024
 
 # Values retain their original fetch time after expiry so a rate limit can
 # still use the last known good response. Invalid responses are never stored.
 _weather_cache = {}
+_rate_limit_cooldowns = {}
 _inflight_requests = {}
 _monotonic = time.monotonic
 
@@ -62,6 +64,16 @@ async def get_weather(latitude: float, longitude: float):
     if cached is not None and _monotonic() - cached[0] < CACHE_TTL_SECONDS:
         return cached[1]
 
+    cooldown_until = _rate_limit_cooldowns.get(key)
+    if cooldown_until is not None:
+        if cooldown_until > _monotonic():
+            if cached is not None:
+                return cached[1]
+            raise OpenMeteoStatusFailure(
+                "Open-Meteo request is cooling down after rate limit"
+            )
+        _rate_limit_cooldowns.pop(key, None)
+
     task = _inflight_requests.get(key)
     if task is None:
         task = asyncio.create_task(_fetch_weather(latitude, longitude, key))
@@ -102,6 +114,7 @@ async def _fetch_weather(latitude: float, longitude: float, cache_key):
     except httpx.HTTPStatusError as exc:
         logger.error("Open-Meteo HTTP status failure: %s", exc.response.status_code)
         if exc.response.status_code == 429:
+            _rate_limit_cooldowns[cache_key] = _monotonic() + RATE_LIMIT_COOLDOWN_SECONDS
             cached = _weather_cache.get(cache_key)
             if cached is not None:
                 return cached[1]
@@ -161,4 +174,5 @@ async def _fetch_weather(latitude: float, longitude: float, cache_key):
     if cache_key not in _weather_cache and len(_weather_cache) >= MAX_CACHE_ENTRIES:
         _weather_cache.pop(next(iter(_weather_cache)))
     _weather_cache[cache_key] = (_monotonic(), result)
+    _rate_limit_cooldowns.pop(cache_key, None)
     return result

@@ -26,6 +26,7 @@ VALID_RESPONSE = {
 class WeatherCacheTests(unittest.IsolatedAsyncioTestCase):
     def setUp(self):
         weather_service._weather_cache.clear()
+        weather_service._rate_limit_cooldowns.clear()
         weather_service._inflight_requests.clear()
         self.client_class = httpx.AsyncClient
         self.calls = []
@@ -37,6 +38,7 @@ class WeatherCacheTests(unittest.IsolatedAsyncioTestCase):
                 task.cancel()
         weather_service._inflight_requests.clear()
         weather_service._weather_cache.clear()
+        weather_service._rate_limit_cooldowns.clear()
 
     async def _with_handler(self, handler, call):
         async def recording_handler(request):
@@ -102,19 +104,46 @@ class WeatherCacheTests(unittest.IsolatedAsyncioTestCase):
             async def call_rate_limited():
                 first = await weather_service.get_weather(1, 2)
                 now[0] += weather_service.CACHE_TTL_SECONDS
-                return first, await weather_service.get_weather(1, 2)
+                stale = await weather_service.get_weather(1, 2)
+                during_cooldown = await weather_service.get_weather(1, 2)
+                return first, stale, during_cooldown
 
-            first, fallback = await self._with_handler(handler, call_rate_limited)
+            first, fallback, during_cooldown = await self._with_handler(handler, call_rate_limited)
         self.assertEqual(len(self.calls), 2)
         self.assertEqual(fallback, first)
+        self.assertEqual(during_cooldown, first)
 
-    async def test_rate_limit_without_cache_still_fails(self):
+    async def test_cold_cache_rate_limit_cools_down_without_repeated_upstream_calls(self):
         async def handler(request):
             return httpx.Response(429, request=request)
 
-        with self.assertRaises(OpenMeteoStatusFailure):
-            await self._with_handler(handler, lambda: weather_service.get_weather(1, 2))
+        async def retry_during_cooldown():
+            with self.assertRaises(OpenMeteoStatusFailure):
+                await weather_service.get_weather(1, 2)
+            with self.assertRaises(OpenMeteoStatusFailure):
+                await weather_service.get_weather(1, 2)
+
+        await self._with_handler(handler, retry_during_cooldown)
         self.assertEqual(len(self.calls), 1)
+
+    async def test_cold_cache_retries_after_rate_limit_cooldown_expires(self):
+        now = [100.0]
+        with patch.object(weather_service, "_monotonic", side_effect=lambda: now[0]):
+            async def handler(request):
+                if len(self.calls) == 1:
+                    return httpx.Response(429, request=request)
+                return httpx.Response(200, json=VALID_RESPONSE, request=request)
+
+            async def retry_after_cooldown():
+                with self.assertRaises(OpenMeteoStatusFailure):
+                    await weather_service.get_weather(1, 2)
+                now[0] += weather_service.RATE_LIMIT_COOLDOWN_SECONDS
+                return await weather_service.get_weather(1, 2)
+
+            result = await self._with_handler(handler, retry_after_cooldown)
+        self.assertEqual(len(self.calls), 2)
+        self.assertEqual(result["temperature"], 30)
+        self.assertNotIn((1.0, 2.0), weather_service._rate_limit_cooldowns)
 
     async def test_malformed_response_is_not_cached(self):
         async def handler(request):
