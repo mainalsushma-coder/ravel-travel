@@ -86,7 +86,8 @@ async def research_travel(question: str, origin: str | None = None, destination:
             try:
                 weather = await weather_service.get_weather(coordinates["latitude"], coordinates["longitude"])
                 results.append(ResearchItem(category="weather", title=f"Current weather and short forecast for {resolved_destination}",
-                    details=weather, source=_source("Open-Meteo", "https://open-meteo.com/")))
+                    details=weather, source=_source(weather.get("source", "Open-Meteo"),
+                        weather.get("source_url", "https://open-meteo.com/"))))
             except Exception as exc:
                 limitations.append(f"Weather research unavailable: {exc}")
         else:

@@ -28,6 +28,8 @@ class WeatherCacheTests(unittest.IsolatedAsyncioTestCase):
         weather_service._weather_cache.clear()
         weather_service._rate_limit_cooldowns.clear()
         weather_service._inflight_requests.clear()
+        weather_service._met_cache.clear()
+        weather_service._met_attempts.clear()
         self.client_class = httpx.AsyncClient
         self.calls = []
 
@@ -39,6 +41,8 @@ class WeatherCacheTests(unittest.IsolatedAsyncioTestCase):
         weather_service._inflight_requests.clear()
         weather_service._weather_cache.clear()
         weather_service._rate_limit_cooldowns.clear()
+        weather_service._met_cache.clear()
+        weather_service._met_attempts.clear()
 
     async def _with_handler(self, handler, call):
         async def recording_handler(request):
@@ -109,7 +113,7 @@ class WeatherCacheTests(unittest.IsolatedAsyncioTestCase):
                 return first, stale, during_cooldown
 
             first, fallback, during_cooldown = await self._with_handler(handler, call_rate_limited)
-        self.assertEqual(len(self.calls), 2)
+        self.assertEqual(len(self.calls), 3)
         self.assertEqual(fallback, first)
         self.assertEqual(during_cooldown, first)
 
@@ -124,15 +128,18 @@ class WeatherCacheTests(unittest.IsolatedAsyncioTestCase):
                 await weather_service.get_weather(1, 2)
 
         await self._with_handler(handler, retry_during_cooldown)
-        self.assertEqual(len(self.calls), 1)
+        self.assertEqual(len(self.calls), 2)
 
     async def test_cold_cache_retries_after_rate_limit_cooldown_expires(self):
         now = [100.0]
         with patch.object(weather_service, "_monotonic", side_effect=lambda: now[0]):
             async def handler(request):
-                if len(self.calls) == 1:
-                    return httpx.Response(429, request=request)
-                return httpx.Response(200, json=VALID_RESPONSE, request=request)
+                if "open-meteo" in request.url.host:
+                    count = len([r for r in self.calls if "open-meteo" in r.url.host])
+                    if count == 1:
+                        return httpx.Response(429, request=request)
+                    return httpx.Response(200, json=VALID_RESPONSE, request=request)
+                return httpx.Response(503, request=request)
 
             async def retry_after_cooldown():
                 with self.assertRaises(OpenMeteoStatusFailure):
@@ -141,7 +148,7 @@ class WeatherCacheTests(unittest.IsolatedAsyncioTestCase):
                 return await weather_service.get_weather(1, 2)
 
             result = await self._with_handler(handler, retry_after_cooldown)
-        self.assertEqual(len(self.calls), 2)
+        self.assertEqual(len(self.calls), 3)
         self.assertEqual(result["temperature"], 30)
         self.assertNotIn((1.0, 2.0), weather_service._rate_limit_cooldowns)
 
@@ -177,6 +184,90 @@ class WeatherCacheTests(unittest.IsolatedAsyncioTestCase):
         results = await self._with_handler(handler, concurrent_calls)
         self.assertEqual(len(self.calls), 1)
         self.assertTrue(all(result == results[0] for result in results))
+
+    async def test_open_meteo_success_does_not_call_fallback(self):
+        async def handler(request):
+            return httpx.Response(200, json=VALID_RESPONSE, request=request)
+        result = await self._with_handler(handler, lambda: weather_service.get_weather(1, 2))
+        self.assertEqual(result["temperature"], 30)
+        self.assertEqual(len(self.calls), 1)
+        self.assertIn("open-meteo", self.calls[0].url.host)
+
+    async def test_429_calls_and_normalizes_met_norway(self):
+        met_body = {"properties": {"timeseries": [
+            {"time": "2026-12-12T00:00:00Z", "data": {
+                "instant": {"details": {"air_temperature": 18, "relative_humidity": 60,
+                                          "wind_speed": 4}},
+                "next_1_hours": {"summary": {"symbol_code": "partlycloudy_day"},
+                                  "details": {"precipitation_amount": 0.2}},
+                "next_6_hours": {"summary": {"symbol_code": "partlycloudy_day"},
+                                  "details": {"precipitation_amount": 0.5}},
+            }},
+            {"time": "2026-12-12T06:00:00Z", "data": {
+                "instant": {"details": {"air_temperature": 20}},
+                "next_6_hours": {"summary": {"symbol_code": "clearsky_day"}, "details": {}}
+            }}
+        ]}}
+        async def handler(request):
+            if "open-meteo" in request.url.host:
+                return httpx.Response(429, request=request)
+            return httpx.Response(200, json=met_body, headers={
+                "Expires": "Wed, 12 Dec 2026 03:00:00 GMT",
+                "Last-Modified": "Wed, 12 Dec 2026 00:00:00 GMT",
+            }, request=request)
+        result = await self._with_handler(handler, lambda: weather_service.get_weather(1, 2))
+        self.assertEqual(len(self.calls), 2)
+        self.assertEqual(result["temperature"], 18)
+        self.assertEqual(result["humidity"], 60)
+        self.assertEqual(result["wind_speed"], 4)
+        self.assertEqual(result["precipitation"], 0.2)
+        self.assertEqual(result["condition"], "Partly cloudy")
+        self.assertIsNone(result["feels_like"])
+        self.assertIsNone(result["forecast"][0]["precipitation_probability"])
+        self.assertIn("github.com/mainalsushma-coder/ravel-travel", self.calls[1].headers["user-agent"])
+
+    async def test_met_cache_reused_and_conditional_304_keeps_cached_document(self):
+        now = [1000.0]
+        met_body = {"properties": {"timeseries": [{"time": "2026-12-12T00:00:00Z", "data": {
+            "instant": {"details": {"air_temperature": 16}},
+            "next_1_hours": {"summary": {"symbol_code": "clearsky_day"}, "details": {}}
+        }}]}}
+        async def handler(request):
+            if "open-meteo" in request.url.host:
+                return httpx.Response(429, request=request)
+            if len([r for r in self.calls if "met.no" in r.url.host]) == 1:
+                return httpx.Response(200, json=met_body,
+                    headers={"Expires": "Thu, 01 Jan 1970 00:00:00 GMT", "Last-Modified": "Wed, 12 Dec 2026 00:00:00 GMT"}, request=request)
+            self.assertEqual(request.headers.get("if-modified-since"), "Wed, 12 Dec 2026 00:00:00 GMT")
+            return httpx.Response(304, headers={"Expires": "Thu, 01 Jan 1970 00:00:00 GMT"}, request=request)
+        with patch.object(weather_service, "_monotonic", side_effect=lambda: now[0]):
+            async def twice():
+                first = await weather_service.get_weather(1, 2)
+                self.assertEqual(await weather_service.get_weather(1, 2), first)
+                now[0] += weather_service.MET_MIN_INTERVAL_SECONDS
+                weather_service._weather_cache.clear()
+                weather_service._rate_limit_cooldowns.clear()
+                second = await weather_service.get_weather(1, 2)
+                return first, second
+            first, second = await self._with_handler(handler, twice)
+        self.assertEqual(first, second)
+        self.assertEqual(len([r for r in self.calls if "met.no" in r.url.host]), 2)
+
+    async def test_fallback_malformed_response_is_not_cached_and_both_fail_cold(self):
+        async def handler(request):
+            if "open-meteo" in request.url.host:
+                return httpx.Response(429, request=request)
+            return httpx.Response(200, json={"properties": {"timeseries": []}}, request=request)
+        with self.assertRaises(OpenMeteoStatusFailure):
+            await self._with_handler(handler, lambda: weather_service.get_weather(3, 4))
+        self.assertFalse(weather_service._met_cache)
+
+    async def test_provider_failures_use_stale_weather(self):
+        weather_service._weather_cache[(3.0, 4.0)] = (0, {"temperature": 22})
+        async def handler(request):
+            return httpx.Response(429 if "open-meteo" in request.url.host else 503, request=request)
+        result = await self._with_handler(handler, lambda: weather_service.get_weather(3, 4))
+        self.assertEqual(result["temperature"], 22)
 
 
 if __name__ == "__main__":

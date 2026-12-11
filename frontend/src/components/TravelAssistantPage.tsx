@@ -64,6 +64,7 @@ export default function TravelAssistantPage() {
                 {items.map((item, itemIndex) => <article className="research-item" key={`${item.source.name}-${itemIndex}`}>
                   <div><strong>{item.title}</strong>
                     {typeof item.details.condition === 'string' && <p>{item.details.condition}{item.details.temperature != null ? ` · ${item.details.temperature}°` : ''}</p>}
+                    {typeof item.details.attribution === 'string' && <p>{item.details.attribution} (<a href={String(item.details.attribution_url)} target="_blank" rel="noreferrer">license</a>)</p>}
                     {typeof item.details.route === 'string' && <p>{item.details.route} · No live schedule or fare data</p>}
                     {typeof item.details.availability === 'string' && <p>{item.details.availability}</p>}
                     {typeof item.details.address === 'string' && <p>{item.details.address}</p>}
