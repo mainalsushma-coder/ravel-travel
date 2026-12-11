@@ -6,6 +6,7 @@ from typing import Any, TypedDict
 from langgraph.graph import END, START, StateGraph
 
 from app.ai.llm import create_gemini_model
+from app.services.research_service import research_travel
 
 
 class AssistantState(TypedDict, total=False):
@@ -13,7 +14,19 @@ class AssistantState(TypedDict, total=False):
     history: list[dict[str, str]]
     trip_context: dict[str, Any]
     research: dict[str, Any]
+    research_origin: str | None
+    research_destination: str | None
+    research_query: str
     answer: str
+
+
+async def retrieve_research(state: AssistantState) -> dict[str, Any]:
+    """Run shared research routing once when the caller has not supplied results."""
+    if "research" in state:
+        return {}
+    query = state.get("research_query") or state.get("message", "")
+    research = await research_travel(query, state.get("research_origin"), state.get("research_destination"))
+    return {"research": research.model_dump(mode="json")}
 
 
 async def answer_with_research(state: AssistantState) -> dict[str, str]:
@@ -21,7 +34,8 @@ async def answer_with_research(state: AssistantState) -> dict[str, str]:
     prompt = (
         "You are Ravel, a travel research assistant. Answer the latest user question using the supplied "
         "trip context and research only for factual claims. Never invent schedules, prices, availability, "
-        "or bookings. State when information is unavailable and point to supplied sources. Ask one concise "
+        "or bookings. Treat Tavily snippets as unverified web leads, not proof of current hours, schedules, "
+        "prices, inventory, or availability; link the source instead of repeating such claims. State when information is unavailable and point to supplied sources. Ask one concise "
         "clarifying question if an essential detail is missing. Use recent conversation turns for follow-ups.\n\n"
         f"Recent conversation: {json.dumps(state.get('history', []), ensure_ascii=False)}\n"
         f"Latest question: {state.get('message', '')}\n"
@@ -51,8 +65,10 @@ async def answer_with_research(state: AssistantState) -> dict[str, str]:
 
 def build_assistant_graph():
     builder = StateGraph(AssistantState)
+    builder.add_node("research", retrieve_research)
     builder.add_node("answer", answer_with_research)
-    builder.add_edge(START, "answer")
+    builder.add_edge(START, "research")
+    builder.add_edge("research", "answer")
     builder.add_edge("answer", END)
     return builder.compile()
 

@@ -5,6 +5,8 @@ import unittest
 from datetime import date
 from unittest.mock import AsyncMock, patch
 
+import httpx
+
 os.environ.setdefault("DB_USER", "test")
 os.environ.setdefault("DB_PASSWORD", "test")
 os.environ.setdefault("DB_HOST", "localhost")
@@ -14,11 +16,11 @@ os.environ.setdefault("JWT_SECRET_KEY", "test-secret")
 
 from app.ai.assistant_graph import assistant_graph
 from app.models import Trip, User
-from app.routers.assistant import router
+from app.routers.assistant import router, _CONVERSATIONS, _PROPOSALS
 from app.schemas.research import ResearchRequest
 from app.security import get_current_user
 from app.database import Base, get_db
-from app.services import accommodation_service, research_service, transport_service
+from app.services import accommodation_service, research_service, tavily_service, transport_service
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
@@ -68,6 +70,75 @@ class ResearchOrchestrationTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(result.results), 3)
         self.assertTrue(all(item.details["availability"].startswith("Check directly") for item in result.results))
 
+    async def test_tavily_returns_sourced_destination_recommendations(self):
+        response = unittest.mock.MagicMock()
+        response.json.return_value = {"results": [{"title": "Local food guide", "url": "https://example.com/food",
+            "content": "Popular restaurants and markets.", "score": 0.91}]}
+        client = AsyncMock()
+        client.__aenter__.return_value = client
+        client.post.return_value = response
+        with patch.dict(os.environ, {"TAVILY_API_KEY": "test-key"}), \
+             patch("app.services.tavily_service.httpx.AsyncClient", return_value=client), \
+             patch("app.services.research_service.destination_service.get_destination_coordinates", new=AsyncMock(return_value={"destination": "Goa", "latitude": 1, "longitude": 2})), \
+             patch("app.services.research_service.destination_service.get_destination_places", new=AsyncMock(return_value=[])):
+            result = await research_service.research_travel("Recommend restaurants and local events", destination="Goa")
+        item = next(item for item in result.results if item.source.name == "Tavily")
+        self.assertEqual(item.title, "Local food guide")
+        self.assertEqual(item.source.url, "https://example.com/food")
+        self.assertEqual(item.source.kind, "provider")
+        self.assertEqual(item.details["snippet"], "Popular restaurants and markets.")
+        self.assertEqual(item.details["verification"], "unverified_web_search_result")
+        self.assertIn("test-key", str(client.post.await_args.kwargs["json"]))
+
+    async def test_tavily_missing_key_is_graceful(self):
+        with patch.dict(os.environ, {"TAVILY_API_KEY": ""}), \
+             patch("app.services.tavily_service.httpx.AsyncClient") as client:
+            items, limitation = await tavily_service.search_destination("attractions", "Goa")
+        self.assertEqual(items, [])
+        self.assertIn("not configured", limitation)
+        client.assert_not_called()
+
+    async def test_tavily_timeout_provider_error_and_empty_results_are_graceful(self):
+        with patch.dict(os.environ, {"TAVILY_API_KEY": "test-key"}):
+            client = AsyncMock()
+            client.__aenter__.return_value = client
+            client.post.side_effect = httpx.TimeoutException("timeout")
+            with patch("app.services.tavily_service.httpx.AsyncClient", return_value=client):
+                items, limitation = await tavily_service.search_destination("events", "Goa")
+            self.assertEqual(items, [])
+            self.assertIn("timed out", limitation)
+
+            response = unittest.mock.MagicMock()
+            response.raise_for_status.side_effect = RuntimeError("provider failure")
+            client = AsyncMock()
+            client.__aenter__.return_value = client
+            client.post.return_value = response
+            with patch("app.services.tavily_service.httpx.AsyncClient", return_value=client):
+                items, limitation = await tavily_service.search_destination("events", "Goa")
+            self.assertEqual(items, [])
+            self.assertIn("temporarily unavailable", limitation)
+
+            response = unittest.mock.MagicMock()
+            response.json.return_value = {"results": []}
+            client = AsyncMock()
+            client.__aenter__.return_value = client
+            client.post.return_value = response
+            with patch("app.services.tavily_service.httpx.AsyncClient", return_value=client):
+                items, limitation = await tavily_service.search_destination("events", "Goa")
+            self.assertEqual(items, [])
+            self.assertIn("no usable", limitation)
+
+    async def test_tavily_is_not_called_for_weather_transport_or_hotel_search(self):
+        with patch.dict(os.environ, {"TAVILY_API_KEY": "test-key"}), \
+             patch("app.services.research_service.destination_service.get_destination_coordinates", new=AsyncMock(return_value={"destination": "Goa", "latitude": 1, "longitude": 2})), \
+             patch("app.services.research_service.weather_service.get_weather", new=AsyncMock(return_value={"condition": "Clear"})), \
+             patch("app.services.tavily_service.search_destination", new=AsyncMock()) as tavily:
+            await research_service.research_travel("Current weather", destination="Goa")
+            await research_service.research_travel("Train route from Delhi to Goa", origin="Delhi", destination="Goa")
+            await research_service.research_travel("Find a hotel", destination="Goa")
+            await research_service.research_travel("Recommend a hotel", destination="Goa")
+        tavily.assert_not_awaited()
+
     async def test_assistant_graph_uses_history_research_and_trip_context(self):
         from app.ai.assistant_graph import answer_with_research
         mock_model = AsyncMock()
@@ -87,9 +158,25 @@ class ResearchOrchestrationTest(unittest.IsolatedAsyncioTestCase):
         self.assertIn("IRCTC", output["answer"])
         self.assertNotIn("price", output["answer"].lower())
 
+    async def test_assistant_graph_retrieves_research_once_and_preserves_sources(self):
+        research = __import__("app.schemas.research", fromlist=["ResearchResponse"]).ResearchResponse(
+            query="restaurants in Goa", destination="Goa", results=[{
+                "category": "destination", "title": "Restaurant list", "details": {"snippet": "Local options"},
+                "source": {"name": "Tavily", "url": "https://example.com/restaurants", "kind": "provider"},
+            }], limitations=[])
+        model = AsyncMock()
+        model.ainvoke.return_value = type("Response", (), {"content": "See the sourced restaurant list."})()
+        with patch("app.ai.assistant_graph.research_travel", new=AsyncMock(return_value=research)) as retrieve, \
+             patch("app.ai.assistant_graph.create_gemini_model", return_value=model):
+            output = await assistant_graph.ainvoke({"message": "Recommend restaurants", "research_query": "restaurants in Goa",
+                "research_destination": "Goa"})
+        retrieve.assert_awaited_once_with("restaurants in Goa", None, "Goa")
+        self.assertEqual(output["research"]["results"][0]["source"]["url"], "https://example.com/restaurants")
+
 
 class AssistantApiTest(unittest.TestCase):
     def setUp(self):
+        _CONVERSATIONS.clear(); _PROPOSALS.clear()
         self.app = FastAPI()
         self.app.include_router(router)
         self.engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
@@ -126,11 +213,39 @@ class AssistantApiTest(unittest.TestCase):
             self.assertEqual(forbidden.status_code, 404)
 
     def test_chat_extracts_route_and_standalone_destination_from_question(self):
-        with patch("app.routers.assistant.research_travel", new=AsyncMock(return_value=__import__("app.schemas.research", fromlist=["ResearchResponse"]).ResearchResponse(query="Q", results=[], limitations=[]))) as research, \
-             patch("app.routers.assistant.assistant_graph.ainvoke", new=AsyncMock(return_value={"answer": "Here is the research."})):
+        research_response = __import__("app.schemas.research", fromlist=["ResearchResponse"]).ResearchResponse(query="Q", destination="Goa", results=[], limitations=[])
+        model = AsyncMock()
+        model.ainvoke.return_value = type("Response", (), {"content": "Here is the research."})()
+        with patch("app.ai.assistant_graph.research_travel", new=AsyncMock(return_value=research_response)) as research, \
+             patch("app.ai.assistant_graph.create_gemini_model", return_value=model):
             response = self.client.post("/api/assistant/chat", json={"message": "What will the weather be like in Goa this weekend?"})
         self.assertEqual(response.status_code, 200)
         self.assertEqual(research.await_args.args[2], "Goa")
+
+    def test_multi_turn_planning_collects_missing_details_and_returns_proposal(self):
+        proposal = {"days": [
+            {"day_number": 1, "title": "Arrival", "description": "", "activities": ["Explore"]},
+            {"day_number": 2, "title": "Culture", "description": "", "activities": ["Visit a museum"]},
+        ]}
+        with patch("app.routers.assistant.graph.ainvoke", new=AsyncMock(return_value={
+            "workflow_status": "completed", "proposed_itinerary": proposal,
+        })) as planner:
+            first = self.client.post("/api/assistant/chat", json={"message": "Plan a trip to Kyoto"}).json()
+            self.assertEqual(first["intent"], "clarification")
+            self.assertIn("start date", first["follow_up_question"])
+            conversation_id = first["conversation_id"]
+            second = self.client.post("/api/assistant/chat", json={"message": "2027-04-03", "conversation_id": conversation_id}).json()
+            third = self.client.post("/api/assistant/chat", json={"message": "2027-04-04", "conversation_id": conversation_id}).json()
+            fourth = self.client.post("/api/assistant/chat", json={"message": "2 travellers", "conversation_id": conversation_id}).json()
+            self.assertEqual(fourth["intent"], "clarification")
+            final = self.client.post("/api/assistant/chat", json={"message": "50000", "conversation_id": conversation_id})
+        self.assertEqual(final.status_code, 200)
+        payload = final.json()
+        self.assertEqual(payload["intent"], "planning")
+        self.assertEqual(payload["itinerary_proposal"], proposal)
+        self.assertFalse(payload["requires_confirmation"])
+        self.assertTrue(payload["proposal_id"])
+        planner.assert_awaited_once()
 
 
 if __name__ == "__main__":

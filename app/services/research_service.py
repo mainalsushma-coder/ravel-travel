@@ -3,15 +3,20 @@
 import re
 
 from app.schemas.research import ResearchCategory, ResearchItem, ResearchResponse, ResearchSource
-from app.services import accommodation_service, destination_service, transport_service, weather_service
+from app.services import accommodation_service, destination_service, tavily_service, transport_service, weather_service
 
 
 _PATTERNS = {
     "weather": re.compile(r"\bweather\b|\bforecast\b|\brain\b|\btemperature\b|\bclimate\b", re.I),
     "transport": re.compile(r"\btransport\b|\bflight\b|\bfly\b|\btrain\b|\brail\b|\bbus\b|\bdrive\b|\broute\b|\btravel from\b|\bgetting to\b|\blocal transit\b", re.I),
     "accommodation": re.compile(r"\bstay\b|\baccommodation\b|\bhotel\b|\bhostel\b|\bhomestay\b|\blodging\b|\bwhere to sleep\b", re.I),
-    "destination": re.compile(r"\bdestination\b|\battractions?\b|\bthings to do\b|\bplaces to visit\b|\bsightseeing\b|\bexplore\b", re.I),
+    "destination": re.compile(r"\bdestination\b|\battractions?\b|\bthings to do\b|\bplaces to visit\b|\bsightseeing\b|\bexplore\b|\brecommend(?:ations?)?\b|\brestaurants?\b|\bactivities\b|\blocal events?\b|\bwhat(?:'s| is) on\b", re.I),
 }
+
+_TAVILY_CURRENT_INFO = re.compile(
+    r"\b(attractions?|things to do|places to visit|sightseeing|explore|recommend(?:ations?)?|"
+    r"restaurants?|activities|local events?|events?|what(?:'s| is) on|current|latest|recent|upcoming|open now)\b", re.I,
+)
 
 
 def identify_research_intents(question: str, requested: list[ResearchCategory] | None = None) -> list[str]:
@@ -51,6 +56,15 @@ async def research_travel(question: str, origin: str | None = None, destination:
                 limitations.append(f"Attraction research unavailable: {exc}")
         else:
             limitations.append("Add a destination to retrieve destination attractions.")
+
+        # Tavily supplements place data only for current, recommendation-oriented
+        # destination questions. It is deliberately excluded from transport and stay
+        # availability or pricing requests.
+        if destination and "accommodation" not in intents and _TAVILY_CURRENT_INFO.search(question):
+            tavily_items, limitation = await tavily_service.search_destination(question, destination)
+            results.extend(tavily_items)
+            if limitation:
+                limitations.append(limitation)
 
     if "weather" in intents:
         if coordinates:
