@@ -56,7 +56,10 @@ class ResearchOrchestrationTest(unittest.IsolatedAsyncioTestCase):
         coords.assert_awaited_once_with("Goa")
         weather.assert_awaited_once_with(1, 2)
         self.assertEqual({item.category for item in result.results}, {"destination", "weather"})
-        self.assertTrue(all(item.source.url for item in result.results))
+        weather_result = next(item for item in result.results if item.category == "weather")
+        destination_result = next(item for item in result.results if item.category == "destination")
+        self.assertTrue(weather_result.source.url)
+        self.assertIsNone(destination_result.source)
 
     async def test_provider_failure_keeps_other_research_and_limitations(self):
         with patch("app.services.research_service.destination_service.get_destination_coordinates", new=AsyncMock(side_effect=RuntimeError("offline"))):

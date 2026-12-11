@@ -74,7 +74,8 @@ async def get_destination_places(latitude: float, longitude: float):
             "address": properties.get("formatted"),
             "latitude": properties.get("lat"),
             "longitude": properties.get("lon"),
-            "categories": properties.get("categories", [])
+            "categories": properties.get("categories", []),
+            "website": properties.get("website")
         })
 
     return places

@@ -23,7 +23,7 @@ class ResearchItem(BaseModel):
     category: ResearchCategory
     title: str
     details: dict = Field(default_factory=dict)
-    source: ResearchSource
+    source: ResearchSource | None = None
 
 
 class ResearchResponse(BaseModel):

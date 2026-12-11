@@ -1,6 +1,7 @@
 """Intent selection and aggregation for unified travel research."""
 
 import re
+from urllib.parse import urlparse
 
 from app.schemas.research import ResearchCategory, ResearchItem, ResearchResponse, ResearchSource
 from app.services import accommodation_service, destination_service, tavily_service, transport_service, weather_service
@@ -30,6 +31,20 @@ def _source(name: str, url: str, kind: str = "data") -> ResearchSource:
     return ResearchSource(name=name, url=url, kind=kind)
 
 
+def _attraction_source(place: dict) -> ResearchSource | None:
+    """Use only a provider-supplied attraction URL."""
+    url = place.get("website")
+    if not isinstance(url, str) or not url.strip():
+        return None
+    url = url.strip()
+    parsed = urlparse(url)
+    if parsed.scheme not in {"http", "https"} or not parsed.netloc:
+        return None
+    if parsed.netloc.lower().removeprefix("www.") == "geoapify.com" and parsed.path.rstrip("/") == "/places-api":
+        return None
+    return _source("Geoapify Places", url, "provider")
+
+
 async def research_travel(question: str, origin: str | None = None, destination: str | None = None,
                           categories: list[ResearchCategory] | None = None) -> ResearchResponse:
     intents = identify_research_intents(question, categories)
@@ -51,7 +66,7 @@ async def research_travel(question: str, origin: str | None = None, destination:
                 places = await destination_service.get_destination_places(coordinates["latitude"], coordinates["longitude"])
                 for place in places:
                     results.append(ResearchItem(category="destination", title=place.get("name") or "Attraction",
-                        details=place, source=_source("Geoapify Places", "https://www.geoapify.com/places-api/")))
+                        details={**place, "data_source": "Geoapify Places"}, source=_attraction_source(place)))
             except Exception as exc:
                 limitations.append(f"Attraction research unavailable: {exc}")
         else:
