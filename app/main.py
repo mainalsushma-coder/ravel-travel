@@ -17,6 +17,7 @@ from app.routers.destination import router as destination_router
 from app.routers.assistant import router as assistant_router
 from app.routers.hotels import router as hotels_router
 from app.routers.transport import router as transport_router
+from app.routers.budget import router as budget_router
 
 
 
@@ -66,3 +67,5 @@ app.include_router(destination_router)
 app.include_router(assistant_router)
 app.include_router(hotels_router)
 app.include_router(transport_router)
+
+app.include_router(budget_router)

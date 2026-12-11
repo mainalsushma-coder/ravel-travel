@@ -276,10 +276,11 @@ class TripExpense(Base):
     __tablename__ = "trip_expenses"
     __table_args__ = (
         CheckConstraint(
-            "category IN ('transport', 'accommodation', 'food', 'activities', 'contingency')",
+            "category IN ('transport', 'accommodation', 'food', 'activities', 'shopping', 'miscellaneous')",
             name="ck_trip_expenses_category",
         ),
         CheckConstraint("amount > 0", name="ck_trip_expenses_amount_positive"),
+        UniqueConstraint("trip_id", "idempotency_key", name="uq_trip_expenses_trip_idempotency"),
         Index("ix_trip_expenses_trip_date", "trip_id", "expense_date"),
         Index("ix_trip_expenses_trip_category", "trip_id", "category"),
     )
@@ -291,6 +292,7 @@ class TripExpense(Base):
     amount = Column(Numeric(12, 2), nullable=False)
     currency = Column(String(3), nullable=False, default="INR", server_default="INR")
     description = Column(Text, nullable=False)
+    idempotency_key = Column(String(100), nullable=True)
     expense_date = Column(Date, nullable=False)
     created_at = Column(DateTime(timezone=True), nullable=False, server_default=func.now())
     updated_at = Column(DateTime(timezone=True), nullable=False, server_default=func.now(), onupdate=func.now())
