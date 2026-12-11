@@ -29,6 +29,9 @@ class UserProfileUpdate(BaseModel):
 
     email: EmailStr | None = None
 
+    class Config:
+        extra = "forbid"
+
 
 # User Login Schema
 class UserLogin(BaseModel):

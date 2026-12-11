@@ -1,6 +1,7 @@
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
+from sqlalchemy.exc import IntegrityError
 from pwdlib import PasswordHash
 
 from app.database import get_db
@@ -129,7 +130,11 @@ def update_my_profile(
 
         current_user.email = profile_data.email
 
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="Email already registered") from exc
     db.refresh(current_user)
 
     return current_user

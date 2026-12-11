@@ -7,7 +7,7 @@ from dotenv import load_dotenv
 # Existing process/Render environment values always take precedence.
 load_dotenv(Path(__file__).resolve().parents[2] / ".env", override=False)
 
-from fastapi import FastAPI, Depends
+from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.routers.auth import router as auth_router
@@ -18,8 +18,6 @@ from app.routers.assistant import router as assistant_router
 from app.routers.hotels import router as hotels_router
 from app.routers.transport import router as transport_router
 
-from app.security import get_current_user
-from app.models import User
 
 
 app = FastAPI(
@@ -57,18 +55,6 @@ def health_check():
     return {
         "status": "healthy",
         "service": "ravel-backend"
-    }
-
-
-# Protected endpoint - current logged-in user
-@app.get("/api/auth/me")
-def get_my_profile(
-    current_user: User = Depends(get_current_user)
-):
-    return {
-        "id": current_user.id,
-        "name": current_user.name,
-        "email": current_user.email
     }
 
 

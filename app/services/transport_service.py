@@ -1,4 +1,4 @@
-"""Transport discovery and live flight search."""
+"""Transport discovery and live provider searches."""
 
 import os
 from datetime import datetime, timezone
@@ -7,10 +7,13 @@ from urllib.parse import quote_plus
 
 from app.schemas.research import ResearchItem, ResearchSource
 from app.schemas.flights import FlightAirport, FlightOption, FlightSegment, FlightSearchResponse
+from app.schemas.trains import TrainSearchResponse, TrainSearchResult
 
 
 SERPAPI_URL = "https://serpapi.com/search.json"
 FLIGHT_TIMEOUT_SECONDS = 12.0
+RAIL_TIMEOUT_SECONDS = 10.0
+DEFAULT_RAIL_API_BASE_URL = "https://api.irctc.dev"
 
 
 class FlightSearchError(Exception):
@@ -27,6 +30,144 @@ class FlightSearchTimeout(FlightSearchError):
 
 class FlightSearchMalformedResponse(FlightSearchError):
     pass
+
+
+class TrainSearchError(Exception):
+    status_code = 502
+
+
+class TrainSearchUnavailable(TrainSearchError):
+    status_code = 503
+
+
+class TrainSearchTimeout(TrainSearchError):
+    status_code = 504
+
+
+class TrainSearchMalformedResponse(TrainSearchError):
+    pass
+
+
+class IRCTCDevTrainProvider:
+    """Replaceable adapter for the independent irctc.dev data API."""
+
+    source = "irctc.dev (independent train data provider)"
+
+    async def search(self, origin: str, destination: str, journey_date: str):
+        return await self._get("/api/v1/trains/search", {"from": origin, "to": destination, "date": journey_date})
+
+    async def search_stations(self, query: str):
+        return await self._get("/api/v1/trains/stations", {"q": query})
+
+    async def _get(self, path: str, params: dict):
+        import httpx
+
+        api_key = os.getenv("RAIL_API_KEY")
+        if not api_key:
+            raise TrainSearchUnavailable("Live train search is not configured. Set RAIL_API_KEY on the server.")
+        base_url = os.getenv("RAIL_API_BASE_URL", DEFAULT_RAIL_API_BASE_URL).rstrip("/")
+        try:
+            async with httpx.AsyncClient(timeout=RAIL_TIMEOUT_SECONDS) as client:
+                response = await client.get(
+                    f"{base_url}{path}",
+                    params=params,
+                    headers={"x-api-key": api_key, "Accept": "application/json"},
+                )
+                response.raise_for_status()
+                payload = response.json()
+        except httpx.TimeoutException as exc:
+            raise TrainSearchTimeout("Train provider timed out. Please try again.") from exc
+        except httpx.HTTPStatusError as exc:
+            code = exc.response.status_code
+            if code in (401, 403, 429, 503):
+                raise TrainSearchUnavailable("Train provider is temporarily unavailable. Check the configured provider key and try again.") from exc
+            raise TrainSearchError("Train provider returned an error. Please try again later.") from exc
+        except (httpx.HTTPError, ValueError) as exc:
+            raise TrainSearchError("Train provider is temporarily unavailable.") from exc
+        return payload
+
+
+async def search_stations(query: str, provider=None) -> list[dict]:
+    """Return provider-sourced station suggestions, without guessing station codes."""
+    provider = provider or IRCTCDevTrainProvider()
+    payload = await provider.search_stations(query)
+    if not isinstance(payload, dict) or payload.get("success") is not True or not isinstance(payload.get("data"), list):
+        raise TrainSearchMalformedResponse("Station provider returned an invalid response.")
+    stations = []
+    for item in payload["data"]:
+        if not isinstance(item, dict):
+            raise TrainSearchMalformedResponse("Station provider returned a malformed station record.")
+        code = _string(item.get("code") or item.get("stationCode") or item.get("station_code"))
+        name = _string(item.get("name") or item.get("stationName") or item.get("station_name"))
+        city = _string(item.get("city") or item.get("cityName") or item.get("city_name"))
+        if not code or not name:
+            raise TrainSearchMalformedResponse("Station provider returned a station without a name or code.")
+        stations.append({"code": code.upper(), "name": name, "city": city})
+    return stations
+
+
+async def search_trains(origin: str, destination: str, journey_date: str, provider=None) -> TrainSearchResponse:
+    """Search trains through a provider adapter and normalize documented fields only."""
+    provider = provider or IRCTCDevTrainProvider()
+    payload = await provider.search(origin, destination, journey_date)
+    if (not isinstance(payload, dict) or not isinstance(payload.get("data"), list)
+            or not isinstance(payload.get("success"), bool)):
+        raise TrainSearchMalformedResponse("Train provider returned an invalid response.")
+    if payload.get("success") is False:
+        raise TrainSearchError("Train provider could not complete this search.")
+    normalized = []
+    for item in payload["data"]:
+        if not isinstance(item, dict):
+            raise TrainSearchMalformedResponse("Train provider returned a malformed train record.")
+        required = ("trainNo", "trainName", "fromStation", "toStation", "departure", "arrival", "durationMin", "runningDays")
+        if any(key not in item for key in required):
+            raise TrainSearchMalformedResponse("Train provider returned a train record with missing schedule fields.")
+        number = item.get("trainNo")
+        name = item.get("trainName")
+        duration = item.get("durationMin")
+        days = item.get("runningDays", [])
+        distance = item.get("distance")
+        fare = item.get("estimatedFare")
+        if number is not None and not isinstance(number, (str, int)):
+            raise TrainSearchMalformedResponse("Train provider returned an invalid train number.")
+        if name is not None and not isinstance(name, str):
+            raise TrainSearchMalformedResponse("Train provider returned an invalid train name.")
+        if any(not isinstance(item.get(key), str) for key in ("fromStation", "toStation", "departure", "arrival")):
+            raise TrainSearchMalformedResponse("Train provider returned invalid station or time fields.")
+        if duration is not None and (isinstance(duration, bool) or not isinstance(duration, int)):
+            raise TrainSearchMalformedResponse("Train provider returned an invalid duration.")
+        if not isinstance(days, list) or any(not isinstance(day, str) for day in days):
+            raise TrainSearchMalformedResponse("Train provider returned invalid running days.")
+        if distance is not None and not isinstance(distance, (int, float, str)):
+            raise TrainSearchMalformedResponse("Train provider returned an invalid distance.")
+        if fare is not None and (isinstance(fare, bool) or not isinstance(fare, (int, float))):
+            raise TrainSearchMalformedResponse("Train provider returned an invalid estimated fare.")
+        try:
+            distance_km = float(distance) if distance is not None else None
+        except (ValueError, TypeError) as exc:
+            raise TrainSearchMalformedResponse("Train provider returned an invalid distance.") from exc
+        normalized.append(TrainSearchResult(
+            train_number=str(number) if number is not None else None,
+            train_name=name,
+            departure_station=_string(item.get("fromStationName")) or _string(item.get("fromStation")),
+            departure_time=_string(item.get("departure")),
+            arrival_station=_string(item.get("toStationName")) or _string(item.get("toStation")),
+            arrival_time=_string(item.get("arrival")),
+            duration_minutes=duration,
+            running_days=days,
+            distance_km=distance_km,
+            estimated_fare=fare,
+            fare_currency=None,
+            classes=None,
+            availability=None,
+        ))
+    return TrainSearchResponse(
+        status="results" if normalized else "no_results",
+        source=provider.source,
+        results=normalized,
+        limitations=["Fares are estimates only; availability and travel classes were not supplied by the provider.",
+                     "Ravel does not book tickets. Use the external booking provider to book."] if normalized else ["No trains were returned for this route and date."],
+    )
 
 
 async def search_flights(departure_id: str, arrival_id: str, outbound_date: str,
