@@ -138,6 +138,40 @@ export interface ItineraryGenerateRequest {
   user_request?: string;
 }
 
+export interface AssistantResearchResult {
+  title?: string;
+  description?: string;
+  snippet?: string;
+  url?: string;
+  source_url?: string;
+  source?: string | { name?: string; url?: string; kind?: string };
+  details?: { verification?: string; [key: string]: unknown };
+  [key: string]: unknown;
+}
+
+export interface AssistantChatResponse {
+  answer?: string;
+  research?: { results?: AssistantResearchResult[]; limitations?: string[]; source?: string; [key: string]: unknown } | AssistantResearchResult[] | null;
+  follow_up_question?: string | null;
+  conversation_id?: string | null;
+  intent?: string | null;
+  itinerary_proposal?: unknown;
+  proposal_id?: string | null;
+  requires_confirmation?: boolean;
+}
+
+export interface AssistantChatRequest {
+  message: string;
+  history: Array<{ role: 'user' | 'assistant'; content: string }>;
+  trip_id?: string | null;
+  conversation_id?: string | null;
+}
+
+export interface AssistantProposalResult {
+  status: 'confirmed' | 'discarded' | string;
+  itinerary?: ItineraryRow[];
+}
+
 const TOKEN_KEY = 'ravel.access_token';
 const API_BASE_URL = (
   import.meta.env?.VITE_API_BASE_URL ||
@@ -294,6 +328,18 @@ export function getTrip(tripId: string): Promise<Trip> {
 
 export function getItineraries(tripId: string): Promise<ItineraryRow[]> {
   return request(`/trips/${encodeURIComponent(tripId)}/itineraries/`);
+}
+
+export function chatWithAssistant(input: AssistantChatRequest): Promise<AssistantChatResponse> {
+  return request('/api/assistant/chat', { method: 'POST', body: input });
+}
+
+export function confirmAssistantProposal(proposalId: string): Promise<AssistantProposalResult> {
+  return request(`/api/assistant/proposals/${encodeURIComponent(proposalId)}/confirm`, { method: 'POST' });
+}
+
+export function discardAssistantProposal(proposalId: string): Promise<AssistantProposalResult> {
+  return request(`/api/assistant/proposals/${encodeURIComponent(proposalId)}`, { method: 'DELETE' });
 }
 
 export function searchHotels(params: HotelSearchParams): Promise<HotelSearchResponse> {

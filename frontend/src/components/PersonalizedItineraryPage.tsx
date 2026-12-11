@@ -1266,6 +1266,9 @@ export function PersonalizedItineraryPage() {
               <button type="button" className="pi-nav-item" onClick={() => navigate('/plan')}>
                 Plan a Trip
               </button>
+              <button type="button" className="pi-nav-item" onClick={() => navigate('/assistant')}>
+                AI Assistant
+              </button>
               <button type="button" className="pi-nav-item active" aria-current="page">
                 My Trips
               </button>
@@ -1286,16 +1289,7 @@ export function PersonalizedItineraryPage() {
             <button
               type="button"
               className="pi-assistant-status-pill"
-              onClick={() =>
-                setModalInfo({
-                  title: 'Ravel Travel Assistant',
-                  subtitle: 'Multi-Agent Coordination Status',
-                  body:
-                    'The Ravel Travel Assistant interface coordinates itinerary preferences, transit timings, weather safeguards, and budget targets.',
-                  pendingNote:
-                    'Live AI conversational planning and real-time provider sync are pending FastAPI backend integration. Currently displaying labelled demonstration data.',
-                })
-              }
+              onClick={() => navigate('/assistant')}
             >
               <span className="pi-ping-wrap" aria-hidden="true">
                 <span className="pi-ping-halo" />
@@ -2134,16 +2128,7 @@ export function PersonalizedItineraryPage() {
             <button
               type="button"
               className="pi-bottom-advisory-btn"
-              onClick={() =>
-                setModalInfo({
-                  title: 'Ravel AI Travel Assistant',
-                  subtitle: 'Interactive Assistant Integration Pending',
-                  body:
-                    'Use the Ravel AI Assistant to adjust pacing, switch lodging styles, or request alternative mountain viewpoints once the FastAPI orchestration backend is connected.',
-                  pendingNote:
-                    'Backend LLM orchestration endpoint is not yet connected. Currently displaying sample demonstration itinerary.',
-                })
-              }
+              onClick={() => navigate('/assistant')}
             >
               Open Ravel AI Assistant →
             </button>
@@ -2198,14 +2183,7 @@ export function PersonalizedItineraryPage() {
                 <button
                   type="button"
                   className="pi-footer-link"
-                  onClick={() =>
-                    setModalInfo({
-                      title: 'Ravel AI Assistant',
-                      subtitle: 'Support & Guidance',
-                      body: 'Review sample trip steps above or click Modify Preferences to adjust your origin, dates, group size, budget, or vibe.',
-                      pendingNote: 'Live assistant chat requires FastAPI backend integration.',
-                    })
-                  }
+                  onClick={() => navigate('/assistant')}
                 >
                   Ravel AI Assistant
                 </button>

@@ -489,6 +489,9 @@ export function ActiveTripMonitoringPage() {
             <button type="button" className="atm-nav-item" onClick={() => navigate('/plan')}>
               Plan a Trip
             </button>
+            <button type="button" className="atm-nav-item" onClick={() => navigate('/assistant')}>
+              AI Assistant
+            </button>
             <button
               type="button"
               className="atm-nav-item active"
@@ -506,16 +509,7 @@ export function ActiveTripMonitoringPage() {
             <button
               type="button"
               className="atm-assistant-pill"
-              onClick={() =>
-                setModal({
-                  eyebrow: 'Workspace Engine Notice',
-                  title: 'Travel Assistant Active (Demonstration Mode)',
-                  body:
-                    'Shows the active trip monitoring and dynamic replanning workflow layout with labelled sample data.',
-                  notice:
-                    'Pending Backend Integration: Continuous background weather polling, transit webhooks, and live notifications require FastAPI orchestration and provider APIs.',
-                })
-              }
+              onClick={() => navigate('/assistant')}
             >
               <span className="atm-pulse-dot" aria-hidden="true" />
               <span>Travel Assistant Active</span>
@@ -544,6 +538,9 @@ export function ActiveTripMonitoringPage() {
             </button>
             <button type="button" className="atm-mobile-nav-link" onClick={() => { setMobileMenuOpen(false); navigate('/plan'); }}>
               Plan a Trip
+            </button>
+            <button type="button" className="atm-mobile-nav-link" onClick={() => { setMobileMenuOpen(false); navigate('/assistant'); }}>
+              AI Assistant
             </button>
             <button type="button" className="atm-mobile-nav-link active" onClick={() => { setMobileMenuOpen(false); navigate('/itinerary'); }}>
               My Trips
@@ -1217,16 +1214,7 @@ export function ActiveTripMonitoringPage() {
             <button
               type="button"
               className="atm-concierge-btn"
-              onClick={() =>
-                setModal({
-                  eyebrow: 'RAVEL AI Assistant',
-                  title: 'AI Travel Concierge Chat',
-                  body:
-                    'Ask the Ravel AI Assistant for sheltered alternatives, revised pickup times, or pacing updates without losing confirmed stays.',
-                  notice:
-                    'Pending Backend Integration: Live LLM orchestration and real-time provider rerouting are awaiting FastAPI backend connectivity.',
-                })
-              }
+              onClick={() => navigate('/assistant')}
             >
               <AtmIcon name="smart_toy" size={20} className="atm-text-primary" />
               <span>Open Ravel AI Assistant →</span>
@@ -1323,15 +1311,7 @@ export function ActiveTripMonitoringPage() {
                   <button
                     type="button"
                     className="atm-footer-link atm-footer-link--ai"
-                    onClick={() =>
-                      setModal({
-                        eyebrow: 'RAVEL AI Assistant',
-                        title: 'AI Travel Concierge Support',
-                        body:
-                          'Review active route advisories and compare original vs recommended schedules before confirming changes.',
-                        notice: 'Live assistant chat requires FastAPI backend integration.',
-                      })
-                    }
+                    onClick={() => navigate('/assistant')}
                   >
                     <AtmIcon name="smart_toy" size={16} />
                     <span>Ravel AI Assistant</span>

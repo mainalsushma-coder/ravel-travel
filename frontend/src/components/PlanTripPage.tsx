@@ -224,6 +224,7 @@ function AuthHeader({ activePage }: { activePage: string }) {
     { label: 'Home', path: '/' },
     { label: 'Plan a Trip', path: '/plan' },
     { label: 'My Trips', path: '/my-trips' },
+    { label: 'AI Assistant', path: '/assistant' },
     { label: 'Explore', path: '/#destinations' },
   ];
 

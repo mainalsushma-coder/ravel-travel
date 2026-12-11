@@ -7,6 +7,7 @@ import { PlanTripPage } from './components/PlanTripPage';
 import { PersonalizedItineraryPage } from './components/PersonalizedItineraryPage';
 import ActiveTripMonitoringPage from './components/ActiveTripMonitoringPage';
 import { MyAccountPage } from './components/MyAccountPage';
+import AssistantPage from './components/AssistantPage';
 import heroMunnarPhoto from './assets/images/hero-munnar.jpg';
 import ootyPhoto from './assets/images/ooty.jpg';
 import goaPhoto from './assets/images/goa.jpg';
@@ -281,6 +282,7 @@ function LandingPage() {
                   Destinations
                 </button>
               </li>
+              <li><button type="button" className="nav-link" onClick={() => navigate('/assistant')}>AI Assistant</button></li>
               <li>
                 <button
                   type="button"
@@ -365,6 +367,7 @@ function LandingPage() {
                   Destinations
                 </button>
               </li>
+              <li><button type="button" className="mobile-nav-link" onClick={() => { setMobileMenuOpen(false); navigate('/assistant'); }}>AI Assistant</button></li>
               <li>
                 <button
                   type="button"
@@ -985,6 +988,7 @@ export default function App() {
         <Route path="/active-trip" element={<ActiveTripMonitoringPage />} />
         <Route path="/account" element={<MyAccountPage />} />
         <Route path="/my-account" element={<MyAccountPage />} />
+        <Route path="/assistant" element={<AssistantPage />} />
         <Route path="*" element={<LandingPage />} />
       </Routes>
     </BrowserRouter>
