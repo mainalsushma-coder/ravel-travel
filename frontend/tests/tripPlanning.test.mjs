@@ -165,9 +165,9 @@ test('generated view displays flight results only for Flight selection', () => {
     }));
     if (transport === 'Train') {
       assert.match(html, /Train search/);
-      assert.match(html, /Origin station code/);
-      assert.match(html, /not the official IRCTC service/);
-      assert.match(html, /pattern="\[A-Za-z0-9\]\{2,6\}"/);
+      assert.match(html, /Type a city or station name/);
+      assert.match(html, /role="combobox"/);
+      assert.doesNotMatch(html, /Origin station code/);
     } else {
       assert.match(html, /provider integration pending/);
     }
@@ -199,10 +199,29 @@ test('generated train view handles loading, errors, no results, and provider sup
   const resultHtml = render({ trainResponse: { status: 'results', source: 'Provider', limitations: [], results: [{ train_name: 'Intercity Express', train_number: '12627', departure_station: 'Bengaluru', departure_time: '06:00', arrival_station: 'Chennai', arrival_time: '11:00', duration_minutes: 300, running_days: ['Mon'], distance_km: 350, estimated_fare: 290, fare_currency: null, classes: null, availability: null }] } });
   assert.match(resultHtml, /Intercity Express/);
   assert.match(resultHtml, /12627/);
-  assert.match(resultHtml, /Estimated fare: 290 \(currency not supplied\)/);
+  assert.match(resultHtml, /Provider fare estimate: 290 \(currency not supplied\)/);
   assert.match(resultHtml, /Runs: Mon/);
   assert.match(resultHtml, /Availability not supplied/);
+  assert.match(resultHtml, /Classes not supplied/);
   assert.match(resultHtml, /Ravel does not book tickets/);
+});
+
+test('train search uses provider station autocomplete and requires selected codes', async () => {
+  const component = await readFile(new URL('../src/components/GeneratedItinerary.js', import.meta.url), 'utf8');
+  const client = await readFile(new URL('../src/api/client.ts', import.meta.url), 'utf8');
+  const render = renderToStaticMarkup(React.createElement(GeneratedItinerary, {
+    trip, itinerary: rows, submittedPlan: { ...plan, transport: 'Train' },
+    onModify: () => {}, onPrint: () => {},
+  }));
+  assert.match(render, /Type a city or station name/);
+  assert.match(render, /role="combobox"/);
+  assert.doesNotMatch(render, /Origin station code|Destination station code/);
+  assert.match(component, /searchTrainStations\(text\)/);
+  assert.match(component, /onChange\(station\)/);
+  assert.match(component, /origin: origin\.code, destination: destination\.code/);
+  assert.match(component, /Select a matching origin and destination station/);
+  assert.match(component, /No matching stations found/);
+  assert.match(client, /\/api\/transport\/trains\/stations\?q=/);
 });
 
 test('My Account handles initial loading, first-time preferences, errors, profile PUT, and empty owner trips', async () => {

@@ -1752,6 +1752,12 @@
 .pi-train-search-form input { width: 100%; min-width: 0; box-sizing: border-box; border: 1px solid var(--outline-variant, #bcc9c6); border-radius: 9px; padding: 10px; font: inherit; color: var(--on-surface); background: var(--surface-bg); }
 .pi-train-search-form button { border: 0; border-radius: 999px; padding: 11px 16px; background: var(--primary, #00685f); color: white; font-weight: 700; cursor: pointer; }
 .pi-train-search-form button:disabled { opacity: .6; cursor: wait; }
+.pi-train-station-field { position: relative; }
+.pi-train-station-options { position: absolute; z-index: 5; top: 100%; left: 0; right: 0; max-height: 260px; overflow: auto; margin: 4px 0 0; padding: 4px; list-style: none; border: 1px solid var(--outline-variant, #bcc9c6); border-radius: 10px; background: var(--surface-container-lowest, #fff); box-shadow: 0 8px 24px #0002; }
+.pi-train-station-options button { display: flex; width: 100%; align-items: baseline; gap: 8px; border: 0; border-radius: 6px; padding: 9px; color: var(--on-surface); background: transparent; text-align: left; cursor: pointer; }
+.pi-train-station-options button:hover, .pi-train-station-options button:focus-visible { background: var(--surface-container, #edf2f0); }
+.pi-train-station-options small { margin-left: auto; color: var(--on-surface-variant); }
+.pi-train-station-empty, .pi-train-station-error { font-size: 12px; }
 
 .pi-flight-heading { font-size: 16px; font-weight: 700; }
 .pi-flight-meta, .pi-flight-provider-note { color: var(--on-surface-variant); font-size: 12px; line-height: 18px; }

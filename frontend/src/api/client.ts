@@ -126,6 +126,10 @@ export interface TrainSearchResult {
 }
 export interface TrainSearchResponse { status: 'results' | 'no_results'; source: string; results: TrainSearchResult[]; limitations: string[]; }
 export interface TrainSearchParams { origin: string; destination: string; journey_date: string; passengers: number; }
+export interface TrainStation { code: string; name: string; city: string | null; }
+export function searchTrainStations(query: string): Promise<{ results: TrainStation[] }> {
+  return request(`/api/transport/trains/stations?q=${encodeURIComponent(query)}`, { authenticated: false });
+}
 
 export type ItineraryIntent = 'PLAN' | 'REPLAN';
 

@@ -1,5 +1,64 @@
 import React, { createElement as h, useEffect, useState } from 'react';
-import { errorMessage, searchHotels } from '../api/client.ts';
+import { errorMessage, searchHotels, searchTrainStations } from '../api/client.ts';
+
+function TrainStationInput({ label, value, onChange }) {
+  const [query, setQuery] = useState('');
+  const [results, setResults] = useState([]);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    let active = true;
+    const text = query.trim();
+    if (text.length < 2) return () => { active = false; };
+    const timer = setTimeout(() => searchTrainStations(text)
+      .then(response => { if (active) { setResults(response.results || []); setError(''); } })
+      .catch(reason => { if (active) { setResults([]); setError(errorMessage(reason, 'Station search is unavailable.')); } }), 250);
+    return () => { active = false; clearTimeout(timer); };
+  }, [query]);
+  return h('label', { className: 'pi-train-station-field' }, label,
+    h('input', { value: value ? `${value.name} (${value.code})` : query, onChange: event => { onChange(null); setResults([]); setError(''); setQuery(event.target.value); }, placeholder: 'Type a city or station name', autoComplete: 'off', role: 'combobox', 'aria-expanded': results.length > 0, 'aria-autocomplete': 'list' }),
+    results.length ? h('ul', { className: 'pi-train-station-options', role: 'listbox' }, ...results.map(station => h('li', { key: station.code, role: 'option', 'aria-selected': false },
+      h('button', { type: 'button', onClick: () => { onChange(station); setQuery(''); setResults([]); setError(''); } },
+        h('strong', null, station.name), h('span', null, station.code), station.city ? h('small', null, station.city) : null,
+      ),
+    ))) : query.trim().length >= 2 && !error ? h('span', { className: 'pi-train-station-empty', role: 'status' }, 'No matching stations found.') : null,
+    error ? h('span', { className: 'pi-train-station-error', role: 'alert' }, error) : null,
+    value ? h('input', { type: 'hidden', value: value.code }) : null,
+  );
+}
+
+function TrainSearchForm({ trip, trainJourneyDate, trainSearchPending, trainSearchError, trainResponse, onTrainSearch }) {
+  const [origin, setOrigin] = useState(null);
+  const [destination, setDestination] = useState(null);
+  const [journeyDate, setJourneyDate] = useState(trainJourneyDate || trip.start_date);
+  const [validationError, setValidationError] = useState('');
+  return h(React.Fragment, null,
+    h('p', { className: 'pi-generated-provider-note' }, 'Schedules and station matches are supplied by irctc.dev, an independent train data provider. Provider fare estimates are estimates; live seat availability and classes appear only when supplied.'),
+    h('form', { className: 'pi-train-search-form', onSubmit: event => { event.preventDefault(); if (!origin || !destination) { setValidationError('Select a matching origin and destination station from the suggestions.'); return; } if (origin.code === destination.code) { setValidationError('Choose two different stations.'); return; } setValidationError(''); onTrainSearch?.({ origin: origin.code, destination: destination.code, journey_date: journeyDate, passengers: trip.travellers }); } },
+      h(TrainStationInput, { label: 'From', value: origin, onChange: setOrigin }),
+      h(TrainStationInput, { label: 'To', value: destination, onChange: setDestination }),
+      h('label', null, 'Journey date', h('input', { name: 'journey_date', type: 'date', required: true, value: journeyDate, onChange: event => setJourneyDate(event.target.value) })),
+      h('button', { type: 'submit', disabled: trainSearchPending || !origin || !destination || origin.code === destination.code }, trainSearchPending ? 'Searching…' : 'Search trains'),
+    ),
+    validationError ? h('p', { role: 'alert' }, validationError) : null,
+    trainSearchPending ? h('p', { role: 'status' }, 'Searching the configured train provider…') : null,
+    trainSearchError ? h('p', { role: 'alert' }, trainSearchError) : null,
+    trainResponse?.status === 'no_results' ? h('p', { role: 'status' }, 'The provider returned no trains for this route and date.') : null,
+    trainResponse?.results?.length ? h('div', { className: 'pi-flight-grid' }, ...trainResponse.results.map((train, index) => h('article', { className: 'pi-flight-card', key: `${train.train_number || 'train'}-${index}` },
+      h('h3', null, [train.train_name, train.train_number && `(${train.train_number})`].filter(Boolean).join(' ') || 'Train'),
+      h('p', null, `${train.departure_station || 'Departure'}${train.departure_time ? ` · ${formatTrainTime(train.departure_time)}` : ''}`),
+      h('p', null, `→ ${train.arrival_station || 'Arrival'}${train.arrival_time ? ` · ${formatTrainTime(train.arrival_time)}` : ''}`),
+      h('div', { className: 'pi-flight-details' },
+        train.duration_minutes != null ? h('span', null, formatFlightDuration(train.duration_minutes)) : null,
+        train.running_days?.length ? h('span', null, `Runs: ${train.running_days.join(', ')}`) : null,
+        train.distance_km != null ? h('span', null, `${train.distance_km} km`) : null,
+        train.estimated_fare != null ? h('strong', null, `Provider fare estimate: ${train.fare_currency ? `${train.fare_currency} ` : ''}${train.estimated_fare}${train.fare_currency ? '' : ' (currency not supplied)'}`) : h('span', null, 'Fare not supplied'),
+        train.classes?.length ? h('span', null, `Classes: ${train.classes.join(', ')}`) : h('span', null, 'Classes not supplied'),
+        train.availability || h('span', null, 'Availability not supplied'),
+      ),
+      h('a', { className: 'pi-hotel-booking-link', href: 'https://www.irctc.co.in/nget/train-search', target: '_blank', rel: 'noreferrer' }, 'Open IRCTC booking site (external; Ravel does not book tickets)'),
+    ))) : null,
+  );
+}
 
 function formatDate(value) {
   const date = new Date(`${value}T00:00:00Z`);
@@ -39,7 +98,7 @@ function formatTrainTime(value) {
   return Number.isNaN(date.getTime()) ? value : date.toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
 }
 
-function GeneratedItinerary({ trip, itinerary, submittedPlan, onModify, onPrint, flightResponse, flightSearchPending, flightSearchError, flightMappingUnavailable, googleFlightsUrl, trainResponse, trainSearchPending, trainSearchError, trainOrigin, trainDestination, trainJourneyDate, onTrainSearch }) {
+function GeneratedItinerary({ trip, itinerary, submittedPlan, onModify, onPrint, flightResponse, flightSearchPending, flightSearchError, flightMappingUnavailable, googleFlightsUrl, trainResponse, trainSearchPending, trainSearchError, trainJourneyDate, onTrainSearch }) {
   const days = [...itinerary].sort((a, b) => a.day_number - b.day_number);
   const [reviewed, setReviewed] = useState(false);
   const [shareStatus, setShareStatus] = useState('');
@@ -139,29 +198,7 @@ function GeneratedItinerary({ trip, itinerary, submittedPlan, onModify, onPrint,
       ),
       submittedPlan.transport === 'Train' ? h('section', { className: 'pi-generated-trains', 'aria-labelledby': 'generated-trains-heading' },
         h('h2', { id: 'generated-trains-heading', className: 'pi-section-heading' }, 'Train search'),
-        h('p', { className: 'pi-generated-provider-note' }, 'Schedules are supplied by irctc.dev, an independent train data provider that is not the official IRCTC service. Search by station code. Fares are estimates; live seat availability and classes are not supplied.'),
-        h('form', { className: 'pi-train-search-form', onSubmit: event => { event.preventDefault(); onTrainSearch?.({ origin: event.currentTarget.elements.origin.value.trim().toUpperCase(), destination: event.currentTarget.elements.destination.value.trim().toUpperCase(), journey_date: event.currentTarget.elements.journey_date.value, passengers: trip.travellers }); } },
-          h('label', null, 'Origin station code', h('input', { name: 'origin', required: true, minLength: 2, maxLength: 6, pattern: '[A-Za-z0-9]{2,6}', title: 'Enter a 2 to 6 character station code, such as SBC.', defaultValue: trainOrigin || '', placeholder: 'e.g. SBC' })),
-          h('label', null, 'Destination station code', h('input', { name: 'destination', required: true, minLength: 2, maxLength: 6, pattern: '[A-Za-z0-9]{2,6}', title: 'Enter a 2 to 6 character station code, such as MAS.', defaultValue: trainDestination || '', placeholder: 'e.g. MAS' })),
-          h('label', null, 'Journey date', h('input', { name: 'journey_date', type: 'date', required: true, defaultValue: trainJourneyDate || trip.start_date })),
-          h('button', { type: 'submit', disabled: trainSearchPending }, trainSearchPending ? 'Searching…' : 'Search trains'),
-        ),
-        trainSearchPending ? h('p', { role: 'status' }, 'Searching the configured train provider…') : null,
-        trainSearchError ? h('p', { role: 'alert' }, trainSearchError) : null,
-        trainResponse?.status === 'no_results' ? h('p', { role: 'status' }, 'The provider returned no trains for this route and date.') : null,
-        trainResponse?.results?.length ? h('div', { className: 'pi-flight-grid' }, ...trainResponse.results.map((train, index) => h('article', { className: 'pi-flight-card', key: `${train.train_number || 'train'}-${index}` },
-          h('h3', null, [train.train_name, train.train_number && `(${train.train_number})`].filter(Boolean).join(' ') || 'Train'),
-          h('p', null, `${train.departure_station || 'Departure'}${train.departure_time ? ` · ${formatTrainTime(train.departure_time)}` : ''}`),
-          h('p', null, `→ ${train.arrival_station || 'Arrival'}${train.arrival_time ? ` · ${formatTrainTime(train.arrival_time)}` : ''}`),
-          h('div', { className: 'pi-flight-details' },
-            train.duration_minutes != null ? h('span', null, formatFlightDuration(train.duration_minutes)) : null,
-            train.running_days?.length ? h('span', null, `Runs: ${train.running_days.join(', ')}`) : null,
-            train.distance_km != null ? h('span', null, `${train.distance_km} km`) : null,
-            train.estimated_fare != null ? h('strong', null, `Estimated fare: ${train.fare_currency ? `${train.fare_currency} ` : ''}${train.estimated_fare}${train.fare_currency ? '' : ' (currency not supplied)'}`) : h('span', null, 'Estimated fare not supplied'),
-            train.availability ? h('span', null, train.availability) : h('span', null, 'Availability not supplied'),
-          ),
-          h('a', { className: 'pi-hotel-booking-link', href: 'https://www.irctc.co.in/nget/train-search', target: '_blank', rel: 'noreferrer' }, 'Open IRCTC booking site (external; Ravel does not book tickets)'),
-        ))) : null,
+        h(TrainSearchForm, { trip, trainJourneyDate, trainSearchPending, trainSearchError, trainResponse, onTrainSearch }),
       ) : null,
       h('section', { className: 'pi-generated-hotels', 'aria-labelledby': 'generated-hotels-heading' },
         h('div', { className: 'pi-hotels-heading' },
