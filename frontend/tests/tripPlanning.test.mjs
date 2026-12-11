@@ -160,9 +160,17 @@ test('generated view displays flight results only for Flight selection', () => {
   for (const transport of ['Train', 'Bus']) {
     const html = renderToStaticMarkup(React.createElement(GeneratedItinerary, {
       trip, itinerary: rows, submittedPlan: { ...plan, transport }, flightResponse,
+      trainResponse: transport === 'Train' ? null : null,
       onModify: () => {}, onPrint: () => {},
     }));
-    assert.match(html, /provider integration pending/);
+    if (transport === 'Train') {
+      assert.match(html, /Train search/);
+      assert.match(html, /Origin station code/);
+      assert.match(html, /not the official IRCTC service/);
+      assert.match(html, /pattern="\[A-Za-z0-9\]\{2,6\}"/);
+    } else {
+      assert.match(html, /provider integration pending/);
+    }
     assert.doesNotMatch(html, /Ravel Air/);
   }
 });
@@ -178,6 +186,39 @@ test('generated flight view handles loading, errors, and safe fallback links', (
   assert.match(errorHtml, /href="https:\/\/www.google.com\/travel\/flights\?q=Flights%20from%20Bangalore"/);
   assert.doesNotMatch(errorHtml, /opaque-token/);
   assert.doesNotMatch(render({ flightSearchError: 'Provider timed out' }), /<a[^>]+Open Google Flights/);
+});
+
+test('generated train view handles loading, errors, no results, and provider supplied results', () => {
+  const render = props => renderToStaticMarkup(React.createElement(GeneratedItinerary, {
+    trip, itinerary: rows, submittedPlan: { ...plan, transport: 'Train' },
+    onModify: () => {}, onPrint: () => {}, ...props,
+  }));
+  assert.match(render({ trainSearchPending: true }), /Searching the configured train provider/);
+  assert.match(render({ trainSearchError: 'Train provider is not configured' }), /role="alert"/);
+  assert.match(render({ trainResponse: { status: 'no_results', source: 'Provider', results: [], limitations: [] } }), /provider returned no trains/);
+  const resultHtml = render({ trainResponse: { status: 'results', source: 'Provider', limitations: [], results: [{ train_name: 'Intercity Express', train_number: '12627', departure_station: 'Bengaluru', departure_time: '06:00', arrival_station: 'Chennai', arrival_time: '11:00', duration_minutes: 300, running_days: ['Mon'], distance_km: 350, estimated_fare: 290, fare_currency: null, classes: null, availability: null }] } });
+  assert.match(resultHtml, /Intercity Express/);
+  assert.match(resultHtml, /12627/);
+  assert.match(resultHtml, /Estimated fare: 290 \(currency not supplied\)/);
+  assert.match(resultHtml, /Runs: Mon/);
+  assert.match(resultHtml, /Availability not supplied/);
+  assert.match(resultHtml, /Ravel does not book tickets/);
+});
+
+test('My Account handles initial loading, first-time preferences, errors, profile PUT, and empty owner trips', async () => {
+  const account = await readFile(new URL('../src/components/MyAccountPage.tsx', import.meta.url), 'utf8');
+  const client = await readFile(new URL('../src/api/client.ts', import.meta.url), 'utf8');
+  assert.match(account, /role="status" className="account-message">Loading your account/);
+  assert.match(account, /role="alert" className="account-alert"/);
+  assert.match(account, /reason\.status === 404\) return \{\}/);
+  assert.match(account, /You have no saved trips yet/);
+  assert.match(account, /updateProfile\(\{ name: name\.trim\(\), email: email\.trim\(\) \}\)/);
+  assert.match(account, /updatePreferences\(payload\)/);
+  assert.match(account, /getCurrentUser\(\), getTrips\(\), preferencesRequest/);
+  assert.match(account, /navigate\('\/itinerary', \{ state: \{ generatedTrip: trip \} \}\)/);
+  assert.match(client, /'\/api\/auth\/me', \{ method: 'PUT', body: input \}/);
+  assert.match(client, /'\/api\/auth\/me\/preferences', \{ method: 'PUT', body: input \}/);
+  assert.match(client, /return request\('\/api\/trips'\)/);
 });
 
 test('parent uses the same recovered plan for flight search and generated view', async () => {

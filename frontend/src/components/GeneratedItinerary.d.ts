@@ -1,4 +1,4 @@
-import type { FlightSearchResponse, ItineraryRow, Trip } from '../api/client';
+import type { FlightSearchResponse, ItineraryRow, TrainSearchResponse, Trip } from '../api/client';
 import type { PlanningFormValues } from '../api/tripPlanning';
 
 export interface GeneratedItineraryProps {
@@ -10,6 +10,13 @@ export interface GeneratedItineraryProps {
   flightSearchError?: string | null;
   flightMappingUnavailable?: boolean;
   googleFlightsUrl?: string;
+  trainResponse?: TrainSearchResponse | null;
+  trainSearchPending?: boolean;
+  trainSearchError?: string | null;
+  trainOrigin?: string;
+  trainDestination?: string;
+  trainJourneyDate?: string;
+  onTrainSearch?: (values: { origin: string; destination: string; journey_date: string; passengers: number }) => void;
   onModify: () => void;
   onPrint: () => void;
 }

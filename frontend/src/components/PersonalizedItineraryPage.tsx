@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { getItineraries, getTrip, searchFlights } from '../api/client';
-import type { FlightOption, FlightSearchResponse } from '../api/client';
+import { getItineraries, getTrip, searchFlights, searchTrains } from '../api/client';
+import type { FlightOption, FlightSearchResponse, TrainSearchResponse } from '../api/client';
 import type { ItineraryRow, Trip } from '../api/client';
 import { loadTripItinerary } from '../api/tripPlanning';
 import GeneratedItinerary from './GeneratedItinerary';
@@ -1019,6 +1019,20 @@ export function PersonalizedItineraryPage() {
   const [flightResponse, setFlightResponse] = useState<FlightSearchResponse | null>(null);
   const [flightSearchPending, setFlightSearchPending] = useState(false);
   const [flightSearchError, setFlightSearchError] = useState<string | null>(null);
+  const [trainResponse, setTrainResponse] = useState<TrainSearchResponse | null>(null);
+  const [trainSearchPending, setTrainSearchPending] = useState(false);
+  const [trainSearchError, setTrainSearchError] = useState<string | null>(null);
+  const [trainQuery, setTrainQuery] = useState({ origin: '', destination: '', journey_date: effectivePlan.startDate });
+
+  const handleTrainSearch = (query: { origin: string; destination: string; journey_date: string; passengers: number }) => {
+    setTrainQuery(query);
+    setTrainResponse(null);
+    setTrainSearchError(null);
+    setTrainSearchPending(true);
+    void searchTrains(query).then(setTrainResponse)
+      .catch(error => setTrainSearchError(error instanceof Error ? error.message : 'Train search is unavailable.'))
+      .finally(() => setTrainSearchPending(false));
+  };
 
   useEffect(() => {
     let active = true;
@@ -1180,6 +1194,13 @@ export function PersonalizedItineraryPage() {
         flightSearchError={flightSearchError}
         flightMappingUnavailable={flightMappingUnavailable}
         googleFlightsUrl={googleFlightsUrl}
+        trainResponse={trainResponse}
+        trainSearchPending={trainSearchPending}
+        trainSearchError={trainSearchError}
+        trainOrigin={trainQuery.origin}
+        trainDestination={trainQuery.destination}
+        trainJourneyDate={trainQuery.journey_date}
+        onTrainSearch={handleTrainSearch}
         onModify={() => {
           const planState = { ...(routerState ?? storedRecovery?.plan ?? {}) };
           delete planState.generatedTrip;
@@ -1283,9 +1304,9 @@ export function PersonalizedItineraryPage() {
               <span className="pi-assistant-status-text">Ravel Travel Assistant</span>
             </button>
 
-            <div className="pi-user-avatar" title="Account Profile" aria-label="Account profile">
+            <button type="button" className="pi-user-avatar" title="My Account" aria-label="My Account" onClick={() => navigate('/account')}>
               <PiIcon name="person" size={18} />
-            </div>
+            </button>
 
             <button
               type="button"
@@ -1306,6 +1327,9 @@ export function PersonalizedItineraryPage() {
             </button>
             <button type="button" className="pi-mobile-nav-link" onClick={() => { setMobileMenuOpen(false); navigate('/plan'); }}>
               Plan a Trip
+            </button>
+            <button type="button" className="pi-mobile-nav-link" onClick={() => { setMobileMenuOpen(false); navigate('/account'); }}>
+              My Account
             </button>
             <button type="button" className="pi-mobile-nav-link active" onClick={() => setMobileMenuOpen(false)}>
               My Trips

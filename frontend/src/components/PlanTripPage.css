@@ -154,6 +154,8 @@
 }
 
 .pt-profile-pill {
+  color: inherit;
+  font: inherit;
   display: flex;
   align-items: center;
   gap: 8px;

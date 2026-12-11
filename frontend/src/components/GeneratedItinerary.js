@@ -33,7 +33,13 @@ function formatFlightDuration(minutes) {
   return hours ? `${hours}h ${remaining}m` : `${remaining}m`;
 }
 
-function GeneratedItinerary({ trip, itinerary, submittedPlan, onModify, onPrint, flightResponse, flightSearchPending, flightSearchError, flightMappingUnavailable, googleFlightsUrl }) {
+function formatTrainTime(value) {
+  if (!value) return null;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? value : date.toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
+}
+
+function GeneratedItinerary({ trip, itinerary, submittedPlan, onModify, onPrint, flightResponse, flightSearchPending, flightSearchError, flightMappingUnavailable, googleFlightsUrl, trainResponse, trainSearchPending, trainSearchError, trainOrigin, trainDestination, trainJourneyDate, onTrainSearch }) {
   const days = [...itinerary].sort((a, b) => a.day_number - b.day_number);
   const [reviewed, setReviewed] = useState(false);
   const [shareStatus, setShareStatus] = useState('');
@@ -99,7 +105,7 @@ function GeneratedItinerary({ trip, itinerary, submittedPlan, onModify, onPrint,
         h('div', null, h('span', null, 'Transport preference'), h('strong', null, submittedPlan.transport)),
       ),
       h('section', { className: 'pi-generated-summary pi-generated-provider-status', 'aria-label': 'Transport availability' },
-        h('div', null, h('span', null, 'Transport availability'), h('strong', null, submittedPlan.transport === 'Flight' ? 'Live flight search' : 'Unavailable - provider integration pending')),
+        h('div', null, h('span', null, 'Transport availability'), h('strong', null, submittedPlan.transport === 'Flight' ? 'Live flight search' : submittedPlan.transport === 'Train' ? 'Train search' : 'Unavailable - provider integration pending')),
         submittedPlan.transport === 'Flight' ? h('div', { className: 'pi-flight-results', 'aria-live': 'polite' },
           flightMappingUnavailable
             ? h('p', { role: 'status' }, 'Live search is unavailable for this airport. Search Google Flights for options.')
@@ -131,6 +137,32 @@ function GeneratedItinerary({ trip, itinerary, submittedPlan, onModify, onPrint,
             ? h('a', { className: 'pi-hotel-booking-link', href: googleFlightsUrl, target: '_blank', rel: 'noreferrer' }, 'Open Google Flights') : null,
         ) : null,
       ),
+      submittedPlan.transport === 'Train' ? h('section', { className: 'pi-generated-trains', 'aria-labelledby': 'generated-trains-heading' },
+        h('h2', { id: 'generated-trains-heading', className: 'pi-section-heading' }, 'Train search'),
+        h('p', { className: 'pi-generated-provider-note' }, 'Schedules are supplied by irctc.dev, an independent train data provider that is not the official IRCTC service. Search by station code. Fares are estimates; live seat availability and classes are not supplied.'),
+        h('form', { className: 'pi-train-search-form', onSubmit: event => { event.preventDefault(); onTrainSearch?.({ origin: event.currentTarget.elements.origin.value.trim().toUpperCase(), destination: event.currentTarget.elements.destination.value.trim().toUpperCase(), journey_date: event.currentTarget.elements.journey_date.value, passengers: trip.travellers }); } },
+          h('label', null, 'Origin station code', h('input', { name: 'origin', required: true, minLength: 2, maxLength: 6, pattern: '[A-Za-z0-9]{2,6}', title: 'Enter a 2 to 6 character station code, such as SBC.', defaultValue: trainOrigin || '', placeholder: 'e.g. SBC' })),
+          h('label', null, 'Destination station code', h('input', { name: 'destination', required: true, minLength: 2, maxLength: 6, pattern: '[A-Za-z0-9]{2,6}', title: 'Enter a 2 to 6 character station code, such as MAS.', defaultValue: trainDestination || '', placeholder: 'e.g. MAS' })),
+          h('label', null, 'Journey date', h('input', { name: 'journey_date', type: 'date', required: true, defaultValue: trainJourneyDate || trip.start_date })),
+          h('button', { type: 'submit', disabled: trainSearchPending }, trainSearchPending ? 'Searching…' : 'Search trains'),
+        ),
+        trainSearchPending ? h('p', { role: 'status' }, 'Searching the configured train provider…') : null,
+        trainSearchError ? h('p', { role: 'alert' }, trainSearchError) : null,
+        trainResponse?.status === 'no_results' ? h('p', { role: 'status' }, 'The provider returned no trains for this route and date.') : null,
+        trainResponse?.results?.length ? h('div', { className: 'pi-flight-grid' }, ...trainResponse.results.map((train, index) => h('article', { className: 'pi-flight-card', key: `${train.train_number || 'train'}-${index}` },
+          h('h3', null, [train.train_name, train.train_number && `(${train.train_number})`].filter(Boolean).join(' ') || 'Train'),
+          h('p', null, `${train.departure_station || 'Departure'}${train.departure_time ? ` · ${formatTrainTime(train.departure_time)}` : ''}`),
+          h('p', null, `→ ${train.arrival_station || 'Arrival'}${train.arrival_time ? ` · ${formatTrainTime(train.arrival_time)}` : ''}`),
+          h('div', { className: 'pi-flight-details' },
+            train.duration_minutes != null ? h('span', null, formatFlightDuration(train.duration_minutes)) : null,
+            train.running_days?.length ? h('span', null, `Runs: ${train.running_days.join(', ')}`) : null,
+            train.distance_km != null ? h('span', null, `${train.distance_km} km`) : null,
+            train.estimated_fare != null ? h('strong', null, `Estimated fare: ${train.fare_currency ? `${train.fare_currency} ` : ''}${train.estimated_fare}${train.fare_currency ? '' : ' (currency not supplied)'}`) : h('span', null, 'Estimated fare not supplied'),
+            train.availability ? h('span', null, train.availability) : h('span', null, 'Availability not supplied'),
+          ),
+          h('a', { className: 'pi-hotel-booking-link', href: 'https://www.irctc.co.in/nget/train-search', target: '_blank', rel: 'noreferrer' }, 'Open IRCTC booking site (external; Ravel does not book tickets)'),
+        ))) : null,
+      ) : null,
       h('section', { className: 'pi-generated-hotels', 'aria-labelledby': 'generated-hotels-heading' },
         h('div', { className: 'pi-hotels-heading' },
           h('div', null,

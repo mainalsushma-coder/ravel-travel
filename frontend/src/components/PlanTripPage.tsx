@@ -257,10 +257,10 @@ function AuthHeader({ activePage }: { activePage: string }) {
         </nav>
 
         {/* Profile pill */}
-        <div className="pt-profile-pill" aria-label="User account">
+        <button type="button" className="pt-profile-pill" aria-label="My Account" onClick={() => navigate('/account')}>
           <div className="pt-avatar" aria-hidden="true">R</div>
           <span className="pt-profile-name">My Account</span>
-        </div>
+        </button>
 
         {/* Mobile hamburger */}
         <button

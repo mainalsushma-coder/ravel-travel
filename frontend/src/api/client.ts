@@ -32,6 +32,8 @@ export interface PreferenceUpdate {
   travel_pace?: string | null;
 }
 
+export interface UserPreferences extends PreferenceUpdate { id?: string; user_id?: string; }
+
 export interface ItineraryRow {
   id: string;
   trip_id: string;
@@ -106,6 +108,24 @@ export interface FlightSearchParams {
   return_date?: string;
   adults: number;
 }
+
+export interface TrainSearchResult {
+  train_name: string | null;
+  train_number: string | null;
+  departure_station: string | null;
+  departure_time: string | null;
+  arrival_station: string | null;
+  arrival_time: string | null;
+  duration_minutes: number | null;
+  running_days: string[];
+  distance_km: number | null;
+  estimated_fare: number | null;
+  fare_currency: string | null;
+  classes: string[] | null;
+  availability: string | null;
+}
+export interface TrainSearchResponse { status: 'results' | 'no_results'; source: string; results: TrainSearchResult[]; limitations: string[]; }
+export interface TrainSearchParams { origin: string; destination: string; journey_date: string; passengers: number; }
 
 export type ItineraryIntent = 'PLAN' | 'REPLAN';
 
@@ -246,6 +266,16 @@ export function updatePreferences(input: PreferenceUpdate): Promise<PreferenceUp
   );
 }
 
+export function getPreferences(): Promise<UserPreferences> {
+  return request<UserPreferences>('/api/auth/me/preferences');
+}
+
+export function updateProfile(input: { name: string; email: string }): Promise<UserProfile> {
+  return request<UserProfile>('/api/auth/me', { method: 'PUT', body: input });
+}
+
+export function logoutUser(): void { clearAccessToken(); }
+
 export function createTrip(input: TripCreate): Promise<Trip> {
   return request('/api/trips', { method: 'POST', body: input });
 }
@@ -283,6 +313,11 @@ export function searchFlights(params: FlightSearchParams): Promise<FlightSearchR
   return request(`/api/transport/flights/search?${new URLSearchParams(queryParams).toString()}`, {
     authenticated: false,
   });
+}
+
+export function searchTrains(params: TrainSearchParams): Promise<TrainSearchResponse> {
+  const query = new URLSearchParams({ origin: params.origin, destination: params.destination, journey_date: params.journey_date, passengers: String(params.passengers) });
+  return request(`/api/transport/trains/search?${query.toString()}`, { authenticated: false });
 }
 
 export function generateItinerary(
