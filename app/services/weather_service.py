@@ -1,6 +1,8 @@
 
 import httpx
 import logging
+import asyncio
+import time
 from app.services.provider_errors import (
     InvalidProviderResponse, OpenMeteoStatusFailure, ProviderNetworkFailure,
 )
@@ -9,6 +11,20 @@ logger = logging.getLogger(__name__)
 
 
 WEATHER_URL = "https://api.open-meteo.com/v1/forecast"
+CACHE_TTL_SECONDS = 30 * 60
+COORDINATE_PRECISION = 2
+MAX_CACHE_ENTRIES = 1024
+
+# Values retain their original fetch time after expiry so a rate limit can
+# still use the last known good response. Invalid responses are never stored.
+_weather_cache = {}
+_inflight_requests = {}
+_monotonic = time.monotonic
+
+
+def _clear_inflight(cache_key, task):
+    if _inflight_requests.get(cache_key) is task:
+        _inflight_requests.pop(cache_key, None)
 
 
 def get_weather_description(code: int) -> str:
@@ -40,6 +56,21 @@ def get_weather_description(code: int) -> str:
 
 
 async def get_weather(latitude: float, longitude: float):
+    key = (round(float(latitude), COORDINATE_PRECISION),
+           round(float(longitude), COORDINATE_PRECISION))
+    cached = _weather_cache.get(key)
+    if cached is not None and _monotonic() - cached[0] < CACHE_TTL_SECONDS:
+        return cached[1]
+
+    task = _inflight_requests.get(key)
+    if task is None:
+        task = asyncio.create_task(_fetch_weather(latitude, longitude, key))
+        _inflight_requests[key] = task
+        task.add_done_callback(lambda completed: _clear_inflight(key, completed))
+    return await asyncio.shield(task)
+
+
+async def _fetch_weather(latitude: float, longitude: float, cache_key):
 
     params = {
         "latitude": latitude,
@@ -70,6 +101,10 @@ async def get_weather(latitude: float, longitude: float):
             data = response.json()
     except httpx.HTTPStatusError as exc:
         logger.error("Open-Meteo HTTP status failure: %s", exc.response.status_code)
+        if exc.response.status_code == 429:
+            cached = _weather_cache.get(cache_key)
+            if cached is not None:
+                return cached[1]
         raise OpenMeteoStatusFailure("Open-Meteo request failed") from None
     except httpx.TransportError as exc:
         logger.error("Open-Meteo network failure: %s", type(exc).__name__)
@@ -98,7 +133,7 @@ async def get_weather(latitude: float, longitude: float):
         logger.error("Open-Meteo returned invalid response shape")
         raise InvalidProviderResponse("Open-Meteo response invalid") from None
 
-    return {
+    result = {
         "temperature": current["temperature_2m"],
         "feels_like": current["apparent_temperature"],
         "humidity": current["relative_humidity_2m"],
@@ -123,3 +158,7 @@ async def get_weather(latitude: float, longitude: float):
             for i in range(len(daily["time"]))
         ],
     }
+    if cache_key not in _weather_cache and len(_weather_cache) >= MAX_CACHE_ENTRIES:
+        _weather_cache.pop(next(iter(_weather_cache)))
+    _weather_cache[cache_key] = (_monotonic(), result)
+    return result
