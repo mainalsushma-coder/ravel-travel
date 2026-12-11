@@ -5,6 +5,7 @@ import type { FlightOption, FlightSearchResponse, TrainSearchResponse } from '..
 import type { ItineraryRow, Trip } from '../api/client';
 import { loadTripItinerary } from '../api/tripPlanning';
 import GeneratedItinerary from './GeneratedItinerary';
+import BudgetWeatherPanel from './BudgetWeatherPanel';
 import './PersonalizedItineraryPage.css';
 import heroMunnarItineraryPhoto from '../assets/images/itinerary-munnar-hero.jpg';
 import teaBungalowPhoto from '../assets/images/itinerary-tea-bungalow.jpg';
@@ -503,15 +504,15 @@ function PiIcon({
 const DAY_PLANS: Record<DayKey, DayPlan> = {
   day1: {
     key: 'day1',
-    tabLabel: 'Day 1 • Arrival (Sample Timeline)',
+    tabLabel: 'Day 1 Ã¢â‚¬Â¢ Arrival (Sample Timeline)',
     number: '01',
     title: 'Arrival & Valley Mist Introduction',
-    subtitle: 'Saturday, 18 October 2025 • 4 Curated Steps',
+    subtitle: 'Saturday, 18 October 2025 Ã¢â‚¬Â¢ 4 Curated Steps',
     badgeText: 'Optimal Lighting Index: High',
     steps: [
       {
         id: 'd1-step1',
-        time: '10:00 AM – 01:15 PM',
+        time: '10:00 AM Ã¢â‚¬â€œ 01:15 PM',
         timeBadgeTone: 'secondary',
         category: 'Transit Window',
         duration: 'Duration: 3h 15m',
@@ -521,7 +522,7 @@ const DAY_PLANS: Record<DayKey, DayPlan> = {
         transitBar: {
           icon: 'directions_car',
           mode: 'Chauffeur Transfer',
-          distance: '• 118 km ghat road',
+          distance: 'Ã¢â‚¬Â¢ 118 km ghat road',
           buffer: 'Buffer Included: 30m',
         },
         notePrefix:
@@ -531,7 +532,7 @@ const DAY_PLANS: Record<DayKey, DayPlan> = {
             label: 'View Route Map',
             icon: 'arrow_forward',
             variant: 'primary',
-            modalTitle: 'Aluva / Ernakulam → Munnar Ghat Corridor',
+            modalTitle: 'Aluva / Ernakulam Ã¢â€ â€™ Munnar Ghat Corridor',
             modalBody:
               'Illustrative 118 km ascent via NH-85 past Neriamangalam Bridge, Cheeyappara Waterfalls, and Valara Falls with a 30-minute weather/traffic buffer built in.',
           },
@@ -539,7 +540,7 @@ const DAY_PLANS: Record<DayKey, DayPlan> = {
       },
       {
         id: 'd1-step2',
-        time: '01:30 PM – 03:00 PM',
+        time: '01:30 PM Ã¢â‚¬â€œ 03:00 PM',
         timeBadgeTone: 'primary-fixed',
         category: 'Check-in & Dining',
         duration: 'Duration: 1h 30m',
@@ -550,7 +551,7 @@ const DAY_PLANS: Record<DayKey, DayPlan> = {
           { icon: 'bed', label: 'Tea Sanctuary Bungalow' },
           { icon: 'restaurant', label: 'Organic Farm-to-Table' },
         ],
-        notePrefix: 'No transit needed • On-property',
+        notePrefix: 'No transit needed Ã¢â‚¬Â¢ On-property',
         noteDot: true,
         actions: [
           {
@@ -565,7 +566,7 @@ const DAY_PLANS: Record<DayKey, DayPlan> = {
       },
       {
         id: 'd1-step3',
-        time: '04:00 PM – 06:15 PM',
+        time: '04:00 PM Ã¢â‚¬â€œ 06:15 PM',
         timeBadgeTone: 'secondary',
         category: 'Curated Activity',
         duration: 'Duration: 2h 15m',
@@ -573,7 +574,7 @@ const DAY_PLANS: Record<DayKey, DayPlan> = {
         description:
           'Leisurely guided walk traversing tea slope terraces and fragrant cardamom orchards. Panoramic view of Munnar gorge bathed in late-afternoon amber mist.',
         highlights: [
-          { icon: 'hiking', label: 'Difficulty', value: 'Easy • 2.2 km' },
+          { icon: 'hiking', label: 'Difficulty', value: 'Easy Ã¢â‚¬Â¢ 2.2 km' },
           { icon: 'wb_twilight', label: 'Golden Hour', value: '05:15 PM' },
           { icon: 'photo_camera', label: 'Scenic Rating', value: 'Premier Panoramic' },
         ],
@@ -582,14 +583,14 @@ const DAY_PLANS: Record<DayKey, DayPlan> = {
           {
             label: 'Swap Activity',
             variant: 'secondary',
-            modalTitle: 'Swap Activity — Pothamedu Viewpoint',
+            modalTitle: 'Swap Activity Ã¢â‚¬â€ Pothamedu Viewpoint',
             modalBody:
               'Alternative nearby afternoon stops (illustrative): Blossom Hydel Park Walk (Easy, 15 min) or Attukad Waterfall Viewpoint.',
           },
           {
             label: 'View Guide Notes',
             variant: 'primary',
-            modalTitle: 'Guide Notes — Pothamedu Sunset Walk',
+            modalTitle: 'Guide Notes Ã¢â‚¬â€ Pothamedu Sunset Walk',
             modalBody:
               'Gentle paved estate trail through cardamom and tea plantations. Recommended light fleece layer after 05:30 PM as valley mist settles.',
           },
@@ -597,13 +598,13 @@ const DAY_PLANS: Record<DayKey, DayPlan> = {
       },
       {
         id: 'd1-step4',
-        time: '07:30 PM – 09:30 PM',
+        time: '07:30 PM Ã¢â‚¬â€œ 09:30 PM',
         timeBadgeTone: 'neutral',
         category: 'Dinner Pairing',
         duration: 'Duration: 2h 00m',
         title: 'Authentic Kerala Spice-Infused Dinner',
         description:
-          'Chef’s five-course regional tasting menu featuring Malabar pepper stew, appams, organic valley greens, and dessert infused with wild forest honey.',
+          'ChefÃ¢â‚¬â„¢s five-course regional tasting menu featuring Malabar pepper stew, appams, organic valley greens, and dessert infused with wild forest honey.',
         notePrefix: 'Reservation automatically provisioned under couple booking',
         actions: [
           {
@@ -620,15 +621,15 @@ const DAY_PLANS: Record<DayKey, DayPlan> = {
   },
   day2: {
     key: 'day2',
-    tabLabel: 'Day 2 • Peaks',
+    tabLabel: 'Day 2 Ã¢â‚¬Â¢ Peaks',
     number: '02',
     title: 'Cloud Peaks, Tea Heritage & Reservoir Echoes',
-    subtitle: 'Sunday, 19 October 2025 • 4 Curated Steps (Sample)',
+    subtitle: 'Sunday, 19 October 2025 Ã¢â‚¬Â¢ 4 Curated Steps (Sample)',
     badgeText: 'Clear Morning Window',
     steps: [
       {
         id: 'd2-step1',
-        time: '07:00 AM – 09:45 AM',
+        time: '07:00 AM Ã¢â‚¬â€œ 09:45 AM',
         timeBadgeTone: 'secondary',
         category: 'Nature Trail',
         duration: 'Duration: 2h 45m',
@@ -636,7 +637,7 @@ const DAY_PLANS: Record<DayKey, DayPlan> = {
         description:
           'Early morning ascent into rolling shola-grassland slopes when mountain visibility is highest and visitor density remains low (illustrative schedule).',
         highlights: [
-          { icon: 'hiking', label: 'Difficulty', value: 'Moderate • 3.4 km' },
+          { icon: 'hiking', label: 'Difficulty', value: 'Moderate Ã¢â‚¬Â¢ 3.4 km' },
           { icon: 'wb_twilight', label: 'Mist Clears', value: '07:30 AM' },
           { icon: 'photo_camera', label: 'Scenic Rating', value: 'Nilgiri Panorama' },
         ],
@@ -653,7 +654,7 @@ const DAY_PLANS: Record<DayKey, DayPlan> = {
       },
       {
         id: 'd2-step2',
-        time: '10:30 AM – 12:30 PM',
+        time: '10:30 AM Ã¢â‚¬â€œ 12:30 PM',
         timeBadgeTone: 'primary-fixed',
         category: 'Culture & Heritage',
         duration: 'Duration: 2h 00m',
@@ -669,7 +670,7 @@ const DAY_PLANS: Record<DayKey, DayPlan> = {
           {
             label: 'Swap Activity',
             variant: 'secondary',
-            modalTitle: 'Swap Activity — Tea Museum',
+            modalTitle: 'Swap Activity Ã¢â‚¬â€ Tea Museum',
             modalBody:
               'Alternative cultural stop (illustrative): Lockhart Tea Factory Courtyard or Carmelia Spice Garden Walk.',
           },
@@ -677,7 +678,7 @@ const DAY_PLANS: Record<DayKey, DayPlan> = {
       },
       {
         id: 'd2-step3',
-        time: '02:00 PM – 05:00 PM',
+        time: '02:00 PM Ã¢â‚¬â€œ 05:00 PM',
         timeBadgeTone: 'secondary',
         category: 'Scenic Route',
         duration: 'Duration: 3h 00m',
@@ -687,7 +688,7 @@ const DAY_PLANS: Record<DayKey, DayPlan> = {
         transitBar: {
           icon: 'directions_car',
           mode: 'Private Valley Cab',
-          distance: '• 26 km loop',
+          distance: 'Ã¢â‚¬Â¢ 26 km loop',
           buffer: 'Buffer Included: 20m',
         },
         notePrefix: 'Sample cluster curated for unhurried scenic pauses.',
@@ -704,7 +705,7 @@ const DAY_PLANS: Record<DayKey, DayPlan> = {
       },
       {
         id: 'd2-step4',
-        time: '07:00 PM – 09:00 PM',
+        time: '07:00 PM Ã¢â‚¬â€œ 09:00 PM',
         timeBadgeTone: 'neutral',
         category: 'Evening Dining',
         duration: 'Duration: 2h 00m',
@@ -728,15 +729,15 @@ const DAY_PLANS: Record<DayKey, DayPlan> = {
   },
   day3: {
     key: 'day3',
-    tabLabel: 'Day 3 • Trails',
+    tabLabel: 'Day 3 Ã¢â‚¬Â¢ Trails',
     number: '03',
     title: 'Top Station Sunrise, Spice Orchards & Departure Prep',
-    subtitle: 'Monday, 20 October 2025 • 3 Curated Steps (Sample)',
+    subtitle: 'Monday, 20 October 2025 Ã¢â‚¬Â¢ 3 Curated Steps (Sample)',
     badgeText: 'Unhurried Farewell Flow',
     steps: [
       {
         id: 'd3-step1',
-        time: '06:30 AM – 09:30 AM',
+        time: '06:30 AM Ã¢â‚¬â€œ 09:30 AM',
         timeBadgeTone: 'secondary',
         category: 'Sunrise Ridge',
         duration: 'Duration: 3h 00m',
@@ -745,7 +746,7 @@ const DAY_PLANS: Record<DayKey, DayPlan> = {
           'Early excursion to the Tamil Nadu border ridge overlooking the dramatic Theni valley drop-off and mist waves rolling across tea hills.',
         highlights: [
           { icon: 'wb_twilight', label: 'Sunrise Light', value: '06:35 AM' },
-          { icon: 'hiking', label: 'Trail Grade', value: 'Gentle • 1.8 km' },
+          { icon: 'hiking', label: 'Trail Grade', value: 'Gentle Ã¢â‚¬Â¢ 1.8 km' },
           { icon: 'photo_camera', label: 'Scenic Rating', value: 'Cloud Balcony' },
         ],
         notePrefix: 'Optimal photography window highlighted by Weather Agent (Sample)',
@@ -755,13 +756,13 @@ const DAY_PLANS: Record<DayKey, DayPlan> = {
             variant: 'primary',
             modalTitle: 'Top Station Ridge Notes (Sample)',
             modalBody:
-              'Temperatures dip to ~14°C at dawn on the eastern ridge; fleece jacket and gripped walking shoes advised.',
+              'Temperatures dip to ~14Ã‚Â°C at dawn on the eastern ridge; fleece jacket and gripped walking shoes advised.',
           },
         ],
       },
       {
         id: 'd3-step2',
-        time: '11:30 AM – 02:00 PM',
+        time: '11:30 AM Ã¢â‚¬â€œ 02:00 PM',
         timeBadgeTone: 'primary-fixed',
         category: 'Wellness & Spice',
         duration: 'Duration: 2h 30m',
@@ -778,7 +779,7 @@ const DAY_PLANS: Record<DayKey, DayPlan> = {
           {
             label: 'Swap Activity',
             variant: 'secondary',
-            modalTitle: 'Swap Activity — Spice Orchard Walk',
+            modalTitle: 'Swap Activity Ã¢â‚¬â€ Spice Orchard Walk',
             modalBody:
               'Alternative relaxation choice (illustrative): Unhurried verandah reading afternoon or Kolukkumalai viewpoint jeep transfer.',
           },
@@ -786,7 +787,7 @@ const DAY_PLANS: Record<DayKey, DayPlan> = {
       },
       {
         id: 'd3-step3',
-        time: '04:30 PM – 07:30 PM',
+        time: '04:30 PM Ã¢â‚¬â€œ 07:30 PM',
         timeBadgeTone: 'neutral',
         category: 'Return Transfer',
         duration: 'Duration: 3h 00m',
@@ -796,7 +797,7 @@ const DAY_PLANS: Record<DayKey, DayPlan> = {
         transitBar: {
           icon: 'directions_car',
           mode: 'Pre-Assigned Chauffeur',
-          distance: '• 118 km descent',
+          distance: 'Ã¢â‚¬Â¢ 118 km descent',
           buffer: 'Buffer Included: 45m',
         },
         notePrefix: 'Departure schedule aligns with selected Day 4 / onward rail window (Sample).',
@@ -819,24 +820,24 @@ const STAY_OPTIONS: StayOption[] = [
   {
     id: 'tea-sanctuary',
     name: 'Munnar Valley Tea Sanctuary Bungalow',
-    location: 'Chinnakanal, Munnar • 1,720m altitude',
+    location: 'Chinnakanal, Munnar Ã¢â‚¬Â¢ 1,720m altitude',
     image: teaBungalowPhoto,
     imageAlt:
       'Colonial era tea bungalow sanctuary nestled in lush green valley hills in Munnar with polished teak wood verandah',
     tags: ['Forest View', 'Artisan Breakfast', 'Eco-Certified'],
     pricePerNight: 4800,
-    priceFormatted: '₹4,800',
+    priceFormatted: 'Ã¢â€šÂ¹4,800',
   },
   {
     id: 'eucalyptus-ridge',
     name: 'Eucalyptus Ridge Heritage Villa',
-    location: 'Old Munnar Town • 1,550m altitude',
+    location: 'Old Munnar Town Ã¢â‚¬Â¢ 1,550m altitude',
     image: eucalyptusVillaPhoto,
     imageAlt:
       'Quiet eucalyptus hillside boutique resort with stone cottages, private balcony and evening outdoor firepit',
     tags: ['Mountain Ridge View', 'Bonfire Lounge', 'Tea Trail Access'],
     pricePerNight: 3950,
-    priceFormatted: '₹3,950',
+    priceFormatted: 'Ã¢â€šÂ¹3,950',
   },
 ];
 
@@ -849,9 +850,9 @@ const TRANSIT_OPTIONS: TransitOption[] = [
     durationText: 'Est. 4h 10m total transit',
     title: 'Scenic Express Train + Private Hill Taxi',
     description:
-      'Departure BLR 06:15 AM → Arrival ERS 10:00 AM, connected seamlessly with pre-assigned hill chauffeur.',
+      'Departure BLR 06:15 AM Ã¢â€ â€™ Arrival ERS 10:00 AM, connected seamlessly with pre-assigned hill chauffeur.',
     cost: 2400,
-    costFormatted: '₹2,400',
+    costFormatted: 'Ã¢â€šÂ¹2,400',
     impactInsight:
       'Choosing the 10:00 AM rail arrival allows Day 1 afternoon exploration to begin right at 01:30 PM after check-in, perfectly synchronizing with peak daylight across Pothamedu tea slopes.',
   },
@@ -865,7 +866,7 @@ const TRANSIT_OPTIONS: TransitOption[] = [
     description:
       'Overnight multi-axle sleeper direct into Munnar town center with reclining berths. Arrives 07:00 AM Day 1.',
     cost: 1650,
-    costFormatted: '₹1,650',
+    costFormatted: 'Ã¢â€šÂ¹1,650',
     impactInsight:
       'Choosing the 07:00 AM overnight bus arrival provides early morning baggage drop at the bungalow and avoids mid-day NH-85 ghat traffic, freeing extra quiet morning verandah time.',
   },
@@ -879,7 +880,7 @@ const TRANSIT_OPTIONS: TransitOption[] = [
     description:
       '1h flight plus direct private pickup at Cochin International Airport terminal for scenic ghat transit.',
     cost: 5200,
-    costFormatted: '₹5,200',
+    costFormatted: 'Ã¢â€šÂ¹5,200',
     impactInsight:
       'Choosing the flight + direct COK airport transfer trims highway fatigue to under 3 hours while keeping Day 1 afternoon sunset walks and Malabar lunch comfortably on schedule.',
   },
@@ -892,23 +893,23 @@ const TRANSIT_OPTIONS: TransitOption[] = [
 function formatDateRange(startDate?: string, endDate?: string): { range: string; nightsLabel: string } {
   if (!startDate || !endDate) {
     return {
-      range: '18–21 Oct (Illustrative)',
-      nightsLabel: '3 Nights / 4 Days • Sample Dates',
+      range: '18Ã¢â‚¬â€œ21 Oct (Illustrative)',
+      nightsLabel: '3 Nights / 4 Days Ã¢â‚¬Â¢ Sample Dates',
     };
   }
   const s = new Date(`${startDate}T00:00:00`);
   const e = new Date(`${endDate}T00:00:00`);
   if (Number.isNaN(s.getTime()) || Number.isNaN(e.getTime())) {
     return {
-      range: `${startDate} – ${endDate}`,
-      nightsLabel: 'Submitted Dates • Sample Timeline',
+      range: `${startDate} Ã¢â‚¬â€œ ${endDate}`,
+      nightsLabel: 'Submitted Dates Ã¢â‚¬Â¢ Sample Timeline',
     };
   }
   const diffDays = Math.max(1, Math.round((e.getTime() - s.getTime()) / (1000 * 60 * 60 * 24)));
   const fmt = (d: Date) => d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short' });
   return {
-    range: `${fmt(s)} – ${fmt(e)}`,
-    nightsLabel: `${diffDays} Night${diffDays !== 1 ? 's' : ''} / ${diffDays + 1} Days • User Dates`,
+    range: `${fmt(s)} Ã¢â‚¬â€œ ${fmt(e)}`,
+    nightsLabel: `${diffDays} Night${diffDays !== 1 ? 's' : ''} / ${diffDays + 1} Days Ã¢â‚¬Â¢ User Dates`,
   };
 }
 
@@ -1082,14 +1083,12 @@ export function PersonalizedItineraryPage() {
     : '2 Adults';
 
   const displayGroupSub = routerState?.groupType
-    ? `${routerState.groupType}${routerState?.pace ? ` • ${routerState.pace}` : ''}`
+    ? `${routerState.groupType}${routerState?.pace ? ` Ã¢â‚¬Â¢ ${routerState.pace}` : ''}`
     : 'Couple / Private suite';
 
   const displayTransitLabel = routerState?.transport && routerState.transport !== 'No Preference'
     ? routerState.transport
     : 'Rail + Chauffeur';
-
-  const displayBudgetTarget = routerState?.budget || '₹10,000 – ₹20,000';
 
   const preferenceSummaryText =
     routerState?.preferences && routerState.preferences.length > 0
@@ -1120,16 +1119,9 @@ export function PersonalizedItineraryPage() {
   const activeTransitOption =
     TRANSIT_OPTIONS.find(opt => opt.id === selectedTransitId) ?? TRANSIT_OPTIONS[0];
 
-  /* ---- Dynamic sample budget reflects selected stay while matching ₹26,000 exact Stitch default ---- */
   const selectedStay = STAY_OPTIONS.find(s => s.id === selectedStayId) ?? STAY_OPTIONS[0];
-  const stayNights = 3;
-  const accommodationCost = selectedStay.pricePerNight * stayNights;
-  const transitCostTotal = selectedTransitId === 'rail-cab' ? 4800 : activeTransitOption.cost * 2;
-  const walksCost = 2200;
-  const diningCost = 3500;
-  const bufferCost = 1100;
-  const totalEstimatedCost = accommodationCost + transitCostTotal + walksCost + diningCost + bufferCost;
-  const perPersonCost = Math.round(totalEstimatedCost / travellerCount);
+  const liveTrip = recovered?.trip ?? routerState?.generatedTrip ?? null;
+  const liveItinerary = recovered?.itinerary ?? routerState?.generatedItinerary ?? [];
 
   const showToast = (msg: string) => {
     setActionToast(msg);
@@ -1139,7 +1131,7 @@ export function PersonalizedItineraryPage() {
   };
 
   const handleShare = async () => {
-    const summary = `RAVEL Draft Itinerary #RV-9041 — ${displayDestination} (${displayDateRange}, ${displayTravellers})`;
+    const summary = `RAVEL Draft Itinerary #RV-9041 Ã¢â‚¬â€ ${displayDestination} (${displayDateRange}, ${displayTravellers})`;
     try {
       if (navigator.clipboard && window.isSecureContext) {
         await navigator.clipboard.writeText(summary);
@@ -1176,7 +1168,7 @@ export function PersonalizedItineraryPage() {
         travellers: 2,
         groupType: 'Couple',
         transport: 'Train',
-        budget: '₹10,000–₹20,000',
+        budget: 'Ã¢â€šÂ¹10,000Ã¢â‚¬â€œÃ¢â€šÂ¹20,000',
         preferences: ['Adventure', 'Food & Cuisine', 'Relaxation'],
         pace: 'Balanced',
       },
@@ -1393,7 +1385,7 @@ export function PersonalizedItineraryPage() {
               <div className="pi-title-col">
                 <div className="pi-draft-pill">
                   <PiIcon name="tune" size={14} />
-                  <span>Orchestrated Draft • Sample Demonstration Data</span>
+                  <span>Orchestrated Draft Ã¢â‚¬Â¢ Sample Demonstration Data</span>
                 </div>
                 <h1 className="pi-page-heading">Your Personalized Travel Plan</h1>
                 <p className="pi-page-subhead">
@@ -1432,7 +1424,7 @@ export function PersonalizedItineraryPage() {
                   </div>
                   <div className="pi-elevation-pill">
                     <PiIcon name="filter_vintage" size={20} className="pi-text-primary-fixed" />
-                    <span>3 Nights • High Elevation</span>
+                    <span>3 Nights Ã¢â‚¬Â¢ High Elevation</span>
                   </div>
                 </div>
               </div>
@@ -1478,11 +1470,11 @@ export function PersonalizedItineraryPage() {
                 <div className="pi-metric-cell pi-metric-cost-highlight">
                   <span className="pi-metric-label pi-text-primary pi-font-bold">Estimated Cost</span>
                   <div className="pi-metric-cost-val">
-                    <span>₹18,500</span>
-                    <span className="pi-metric-cost-range">– ₹20,000</span>
+                    <span>Ã¢â€šÂ¹18,500</span>
+                    <span className="pi-metric-cost-range">Ã¢â‚¬â€œ Ã¢â€šÂ¹20,000</span>
                   </div>
                   <span className="pi-metric-sub">
-                    Sample est. ({routerState?.budget ? `Target: ${routerState.budget}` : 'Target: ₹20k'})
+                    Sample est. ({routerState?.budget ? `Target: ${routerState.budget}` : 'Target: Ã¢â€šÂ¹20k'})
                   </span>
                 </div>
               </div>
@@ -1498,7 +1490,7 @@ export function PersonalizedItineraryPage() {
                       : ''}
                   </p>
                 </div>
-                <span className="pi-engine-synced-badge">Engine Synced ✓</span>
+                <span className="pi-engine-synced-badge">Engine Synced Ã¢Å“â€œ</span>
               </div>
             </div>
           </section>
@@ -1696,7 +1688,7 @@ export function PersonalizedItineraryPage() {
                             onClick={() =>
                               setModalInfo({
                                 title: act.modalTitle,
-                                subtitle: `${currentDayPlan.tabLabel} • Sample Planning Detail`,
+                                subtitle: `${currentDayPlan.tabLabel} Ã¢â‚¬Â¢ Sample Planning Detail`,
                                 body: act.modalBody,
                                 pendingNote:
                                   'Live activity substitution, interactive route maps, and concierge updates require FastAPI backend integration.',
@@ -1776,7 +1768,7 @@ export function PersonalizedItineraryPage() {
                               showToast(`Selected stay updated to ${stay.name} (Sample estimate).`);
                             }}
                           >
-                            {isSelected ? 'Selected Stay ✓' : 'Select Hotel'}
+                            {isSelected ? 'Selected Stay Ã¢Å“â€œ' : 'Select Hotel'}
                           </button>
                         </div>
                       </article>
@@ -1869,12 +1861,12 @@ export function PersonalizedItineraryPage() {
                     ) : !effectivePlan.startDate || !effectivePlan.endDate ? (
                       <p role="status">Travel dates are missing. {googleFlightsUrl && <a href={googleFlightsUrl} target="_blank" rel="noreferrer">Search Google Flights</a>}.</p>
                     ) : flightSearchPending ? (
-                      <p role="status">Searching live flight options…</p>
+                      <p role="status">Searching live flight optionsÃ¢â‚¬Â¦</p>
                     ) : flightSearchError ? (
                       <p role="alert">{flightSearchError}</p>
                     ) : flightResponse?.results.length ? (
                       <>
-                        <p className="pi-flight-meta">{flightResponse.source && `Provider: ${flightResponse.source}`}{flightResponse.retrieved_at && ` · Retrieved ${formatFlightTime(flightResponse.retrieved_at)}`}</p>
+                        <p className="pi-flight-meta">{flightResponse.source && `Provider: ${flightResponse.source}`}{flightResponse.retrieved_at && ` Ã‚Â· Retrieved ${formatFlightTime(flightResponse.retrieved_at)}`}</p>
                         <div className="pi-flight-grid">
                           {flightResponse.results.map((flight: FlightOption, index) => (
                             <article className="pi-flight-card" key={`${flight.airline ?? 'flight'}-${index}`}>
@@ -1885,9 +1877,9 @@ export function PersonalizedItineraryPage() {
                               {flight.segments.map((segment, segmentIndex) => (
                                 <div className="pi-flight-segment" key={`${segment.flight_number ?? 'segment'}-${segmentIndex}`}>
                                   {segment.flight_number && <strong>{segment.flight_number}</strong>}
-                                  <span>{[segment.departure?.name, segment.departure?.code].filter(Boolean).join(' · ')}</span>
+                                  <span>{[segment.departure?.name, segment.departure?.code].filter(Boolean).join(' Ã‚Â· ')}</span>
                                   {formatFlightTime(segment.departure?.timestamp) && <time>{formatFlightTime(segment.departure?.timestamp)}</time>}
-                                  <span>to {[segment.arrival?.name, segment.arrival?.code].filter(Boolean).join(' · ')}</span>
+                                  <span>to {[segment.arrival?.name, segment.arrival?.code].filter(Boolean).join(' Ã‚Â· ')}</span>
                                   {formatFlightTime(segment.arrival?.timestamp) && <time>{formatFlightTime(segment.arrival?.timestamp)}</time>}
                                 </div>
                               ))}
@@ -1920,159 +1912,9 @@ export function PersonalizedItineraryPage() {
 
             {/* RIGHT SIDEBAR / HUD COLUMN (4 of 12 cols) */}
             <aside className="pi-right-col" aria-label="Weather, budget, and approval controls">
-              {/* D. WEATHER AND ROUTE FEASIBILITY */}
-              <section className="pi-side-card" aria-labelledby="weather-heading">
-                <div className="pi-side-top-row">
-                  <div className="pi-engine-eyebrow pi-engine-eyebrow--compact">
-                    <PiIcon name="auto_awesome" size={20} />
-                    <span>RAVEL AI PLANNING ENGINE</span>
-                  </div>
-                  <span className="pi-radar-badge">Sample Radar / Forecast</span>
-                </div>
-
-                <div>
-                  <h3 id="weather-heading" className="pi-side-heading">Destination Weather &amp; Ghat Advisory</h3>
-                  <p className="pi-side-subhead">Munnar High Ranges (Elevation 1,600m)</p>
-                </div>
-
-                {/* Weather Capsule */}
-                <div className="pi-weather-capsule">
-                  <div className="pi-weather-left">
-                    <PiIcon name="filter_drama" size={36} className="pi-text-primary" />
-                    <div className="pi-weather-temps">
-                      <span className="pi-weather-range">19°C – 23°C</span>
-                      <span className="pi-weather-cond">Mild Mist • Drizzle Chance 25%</span>
-                    </div>
-                  </div>
-                  <div className="pi-weather-right">
-                    <span className="pi-humidity-label">Humidity</span>
-                    <p className="pi-humidity-val">78%</p>
-                  </div>
-                </div>
-
-                {/* Route & Road Condition Note */}
-                <div className="pi-road-note">
-                  <div className="pi-road-note-header">
-                    <PiIcon name="verified_user" size={18} className="pi-text-primary" />
-                    <span>Ghat Route Feasibility</span>
-                  </div>
-                  <p className="pi-road-note-text">
-                    NH-85 Munnar-Bodimettu corridor reported clear and well-paved. Moderate fog anticipated after 05:30 PM on higher passes.
-                  </p>
-                </div>
-
-                {/* Smart Recommendations */}
-                <div className="pi-gear-block">
-                  <span className="pi-gear-title">Smart Gear Recommendations</span>
-                  <ul className="pi-gear-list">
-                    <li>
-                      <PiIcon name="check" size={16} className="pi-text-primary pi-shrink-0" />
-                      <span>Pack lightweight waterproof layers &amp; fleece jacket</span>
-                    </li>
-                    <li>
-                      <PiIcon name="check" size={16} className="pi-text-primary pi-shrink-0" />
-                      <span>Walking shoes with rubber lug grip for wet tea paths</span>
-                    </li>
-                    <li>
-                      <PiIcon name="check" size={16} className="pi-text-primary pi-shrink-0" />
-                      <span>Optimal photography light window: 06:30 AM – 08:30 AM</span>
-                    </li>
-                  </ul>
-                </div>
-              </section>
-
-              {/* E. ESTIMATED BUDGET BREAKDOWN */}
-              <section className="pi-side-card" aria-labelledby="budget-heading">
-                <div className="pi-side-top-row">
-                  <div className="pi-engine-eyebrow pi-engine-eyebrow--compact">
-                    <PiIcon name="auto_awesome" size={20} />
-                    <span>RAVEL AI PLANNING ENGINE</span>
-                  </div>
-                  <span className="pi-budget-cap-note">Target: ₹20,000 max</span>
-                </div>
-
-                <div>
-                  <h3 id="budget-heading" className="pi-side-heading">Comprehensive Budget Breakdown</h3>
-                  <p className="pi-side-subhead">
-                    Computed for {travellerCount} {travellerCount === 1 ? 'adult' : 'adults'} over {stayNights} nights • Sample figures
-                  </p>
-                </div>
-
-                {/* Progress Bar Visualization */}
-                <div className="pi-budget-bar-block">
-                  <div className="pi-budget-bar-top">
-                    <span>Target Allocation Fit</span>
-                    <span className="pi-text-primary pi-font-bold">100% Within Budget Band</span>
-                  </div>
-                  <div className="pi-stacked-bar" aria-label="Cost category proportions">
-                    <div className="pi-bar-seg pi-seg-primary" style={{ width: '55%' }} title="Accommodation 55%" />
-                    <div className="pi-bar-seg pi-seg-primary-container" style={{ width: '18%' }} title="Transit 18%" />
-                    <div className="pi-bar-seg pi-seg-secondary" style={{ width: '14%' }} title="Dining 14%" />
-                    <div className="pi-bar-seg pi-seg-tint" style={{ width: '13%' }} title="Activities & Contingency 13%" />
-                  </div>
-                  <div className="pi-bar-scale">
-                    <span>₹0</span>
-                    <span>Selected Tier: {displayBudgetTarget}</span>
-                    <span>₹20,000 Cap</span>
-                  </div>
-                </div>
-
-                {/* Line Item Table */}
-                <div className="pi-budget-lines">
-                  <div className="pi-budget-line">
-                    <div className="pi-budget-line-left">
-                      <span className="pi-dot pi-dot-primary" />
-                      <span>Accommodation ({stayNights} Nights @ {selectedStay.priceFormatted})</span>
-                    </div>
-                    <span className="pi-budget-amount">₹{accommodationCost.toLocaleString('en-IN')}</span>
-                  </div>
-                  <div className="pi-budget-line">
-                    <div className="pi-budget-line-left">
-                      <span className="pi-dot pi-dot-container" />
-                      <span>Scenic Transit &amp; Dedicated Chauffeur</span>
-                    </div>
-                    <span className="pi-budget-amount">₹{transitCostTotal.toLocaleString('en-IN')}</span>
-                  </div>
-                  <div className="pi-budget-line">
-                    <div className="pi-budget-line-left">
-                      <span className="pi-dot pi-dot-tint" />
-                      <span>Curated Tea Walks &amp; Estate Permits</span>
-                    </div>
-                    <span className="pi-budget-amount">₹{walksCost.toLocaleString('en-IN')}</span>
-                  </div>
-                  <div className="pi-budget-line">
-                    <div className="pi-budget-line-left">
-                      <span className="pi-dot pi-dot-secondary" />
-                      <span>Artisan Dining Estimator (Pairings)</span>
-                    </div>
-                    <span className="pi-budget-amount">₹{diningCost.toLocaleString('en-IN')}</span>
-                  </div>
-                  <div className="pi-budget-line">
-                    <div className="pi-budget-line-left">
-                      <span className="pi-dot pi-dot-variant" />
-                      <span>Local Forest Levies &amp; Buffer</span>
-                    </div>
-                    <span className="pi-budget-amount">₹{bufferCost.toLocaleString('en-IN')}</span>
-                  </div>
-                </div>
-
-                {/* Total Calculation Card */}
-                <div className="pi-total-box">
-                  <div className="pi-total-top">
-                    <span className="pi-total-label">Total Estimated Cost</span>
-                    <span className="pi-total-val">₹{totalEstimatedCost.toLocaleString('en-IN')}</span>
-                  </div>
-                  <div className="pi-total-split">
-                    <span>{travellerCount} {travellerCount === 1 ? 'Traveler' : 'Travelers'} Shared</span>
-                    <span>₹{perPersonCost.toLocaleString('en-IN')} per person</span>
-                  </div>
-                  <div className="pi-total-target-pill">
-                    <span>✓ On Target with Selected {displayBudgetTarget} Budget Tier</span>
-                  </div>
-                </div>
-              </section>
-
-              {/* F. DECISION & ACTIONS PANEL (Sticky HUD Box) */}
+              {liveTrip && liveItinerary.length > 0
+                ? <BudgetWeatherPanel trip={liveTrip} itinerary={liveItinerary} />
+                : <section className="pi-side-card" aria-labelledby="live-trip-unavailable-heading"><h3 id="live-trip-unavailable-heading" className="pi-side-heading">Budget &amp; destination weather</h3><p className="pi-side-subhead">Live budget and forecast details will appear after a trip and itinerary are saved.</p></section>}
               <section className="pi-decision-card" aria-labelledby="decision-heading">
                 <div className="pi-ready-row">
                   <span className="pi-ping-wrap pi-ping-wrap--md" aria-hidden="true">
@@ -2080,7 +1922,7 @@ export function PersonalizedItineraryPage() {
                     <span className="pi-ping-core pi-ping-core--md" />
                   </span>
                   <span className="pi-ready-text">
-                    {approvedDraft ? 'Draft Reviewed • Backend Pending' : 'Ready for Review'}
+                    {approvedDraft ? 'Draft Reviewed Ã¢â‚¬Â¢ Backend Pending' : 'Ready for Review'}
                   </span>
                 </div>
 
@@ -2130,7 +1972,7 @@ export function PersonalizedItineraryPage() {
               className="pi-bottom-advisory-btn"
               onClick={() => navigate('/assistant')}
             >
-              Open Ravel AI Assistant →
+              Open Ravel AI Assistant Ã¢â€ â€™
             </button>
           </div>
         </div>
@@ -2201,7 +2043,7 @@ export function PersonalizedItineraryPage() {
           </div>
 
           <div className="pi-footer-bottom">
-            <p>© 2026 RAVEL | Academic Project</p>
+            <p>Ã‚Â© 2026 RAVEL | Academic Project</p>
             <p className="pi-footer-tagline">Intelligent Travel Planning Platform</p>
           </div>
         </div>

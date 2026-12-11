@@ -1,4 +1,4 @@
-import React, { createElement as h, useEffect, useState } from 'react';
+import React, { createElement as h, useEffect, useRef, useState } from 'react';
 import { errorMessage, searchHotels, searchTrainStations } from '../api/client.ts';
 
 function TrainStationInput({ label, value, onChange }) {
@@ -103,6 +103,18 @@ function GeneratedItinerary({ trip, itinerary, submittedPlan, onModify, onPrint,
   const [reviewed, setReviewed] = useState(false);
   const [shareStatus, setShareStatus] = useState('');
   const [hotelState, setHotelState] = useState({ status: 'loading', results: [], error: '' });
+  const budgetWeatherHost = useRef(null);
+
+  useEffect(() => {
+    let active = true;
+    let root;
+    import('react-dom/client').then(({ createRoot }) => import('./BudgetWeatherPanel.tsx').then(({ default: Panel }) => {
+      if (!active || !budgetWeatherHost.current) return;
+      root = createRoot(budgetWeatherHost.current);
+      root.render(h(Panel, { trip, itinerary: days }));
+    }));
+    return () => { active = false; root?.unmount(); };
+  }, [trip.id, trip.destination, trip.start_date, trip.end_date]);
 
   useEffect(() => {
     let active = true;
@@ -195,6 +207,9 @@ function GeneratedItinerary({ trip, itinerary, submittedPlan, onModify, onPrint,
           googleFlightsUrl && !flightSearchPending && (flightMappingUnavailable || flightSearchError || !flightResponse?.results?.length)
             ? h('a', { className: 'pi-hotel-booking-link', href: googleFlightsUrl, target: '_blank', rel: 'noreferrer' }, 'Open Google Flights') : null,
         ) : null,
+      ),
+      h('div', { ref: budgetWeatherHost, className: 'bw-panels', 'aria-label': 'Trip budget and destination weather' },
+        h('p', { role: 'status' }, 'Loading trip budget and destination weather…'),
       ),
       submittedPlan.transport === 'Train' ? h('section', { className: 'pi-generated-trains', 'aria-labelledby': 'generated-trains-heading' },
         h('h2', { id: 'generated-trains-heading', className: 'pi-section-heading' }, 'Train search'),

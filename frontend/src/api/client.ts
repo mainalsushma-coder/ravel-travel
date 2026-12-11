@@ -43,6 +43,11 @@ export interface ItineraryRow {
   activities: string | null;
 }
 
+export type ExpenseCategory = 'transport' | 'accommodation' | 'food' | 'activities' | 'shopping' | 'miscellaneous';
+export interface TripExpense { id: string; trip_id: string; category: ExpenseCategory; amount: number; description: string; expense_date: string; currency: string; }
+export interface BudgetSummary { trip_id: string; currency: string; budget: number; spent: number; remaining: number; percent_used: number; category_totals: Record<string, number>; expenses: TripExpense[]; }
+export interface DestinationWeather { destination: string; coordinates: { latitude: number; longitude: number }; weather: { temperature: number; feels_like: number; humidity: number; wind_speed: number; precipitation: number; condition: string; forecast: Array<{ date: string; condition: string; temperature_max: number; temperature_min: number; precipitation_probability: number | null }> }; }
+
 export interface HotelSearchResult {
   name: string;
   location?: string | null;
@@ -225,10 +230,12 @@ async function request<T>(
     method?: string;
     body?: unknown;
     authenticated?: boolean;
+    idempotencyKey?: string;
   } = {},
 ): Promise<T> {
   const headers = new Headers({ Accept: 'application/json' });
   if (options.body !== undefined) headers.set('Content-Type', 'application/json');
+  if (options.idempotencyKey) headers.set('Idempotency-Key', options.idempotencyKey);
   if (options.authenticated !== false) {
     const token = getAccessToken();
     if (token) headers.set('Authorization', `Bearer ${token}`);
@@ -329,6 +336,12 @@ export function getTrip(tripId: string): Promise<Trip> {
 export function getItineraries(tripId: string): Promise<ItineraryRow[]> {
   return request(`/trips/${encodeURIComponent(tripId)}/itineraries/`);
 }
+
+export function getBudgetSummary(tripId: string): Promise<BudgetSummary> { return request(`/api/trips/${encodeURIComponent(tripId)}/budget`); }
+export function createExpense(tripId: string, input: Pick<TripExpense, 'category'|'amount'|'description'|'expense_date'>, idempotencyKey?: string): Promise<TripExpense> { return request(`/api/trips/${encodeURIComponent(tripId)}/budget/expenses`, { method: 'POST', body: input, idempotencyKey }); }
+export function updateExpense(tripId: string, expenseId: string, input: Pick<TripExpense, 'category'|'amount'|'description'|'expense_date'>): Promise<TripExpense> { return request(`/api/trips/${encodeURIComponent(tripId)}/budget/expenses/${encodeURIComponent(expenseId)}`, { method: 'PUT', body: input }); }
+export function deleteExpense(tripId: string, expenseId: string): Promise<void> { return request(`/api/trips/${encodeURIComponent(tripId)}/budget/expenses/${encodeURIComponent(expenseId)}`, { method: 'DELETE' }); }
+export function getDestinationWeather(destination: string): Promise<DestinationWeather> { return request(`/destinations/${encodeURIComponent(destination)}/weather`, { authenticated: false }); }
 
 export function chatWithAssistant(input: AssistantChatRequest): Promise<AssistantChatResponse> {
   return request('/api/assistant/chat', { method: 'POST', body: input });
