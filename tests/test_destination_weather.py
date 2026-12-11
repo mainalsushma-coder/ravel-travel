@@ -4,6 +4,10 @@ from unittest.mock import AsyncMock, patch
 from fastapi.testclient import TestClient
 
 from app.main import app
+from app.services.provider_errors import (
+    GeoapifyFailure, InvalidProviderResponse, OpenMeteoStatusFailure,
+    ProviderNetworkFailure,
+)
 
 
 class DestinationWeatherApiTests(unittest.TestCase):
@@ -30,6 +34,24 @@ class DestinationWeatherApiTests(unittest.TestCase):
             response = self.client.get("/destinations/Agra/weather")
         self.assertEqual(response.status_code, 502)
         self.assertEqual(response.json()["detail"], "Unable to retrieve weather")
+
+    def test_weather_endpoint_preserves_gateway_contract_for_upstream_failures(self):
+        location = {"destination": "Agra", "latitude": 1, "longitude": 2}
+        cases = (GeoapifyFailure, OpenMeteoStatusFailure, ProviderNetworkFailure,
+                 InvalidProviderResponse)
+        for failure in cases:
+            with self.subTest(failure=failure.__name__), \
+                 patch("app.routers.destination.get_destination_coordinates", new=AsyncMock(return_value=location)), \
+                 patch("app.routers.destination.get_weather", new=AsyncMock(side_effect=failure("safe message"))):
+                response = self.client.get("/destinations/Agra/weather")
+            self.assertEqual(response.status_code, 502)
+            self.assertEqual(response.json()["detail"], "Weather service unavailable")
+
+    def test_geoapify_failure_remains_distinguishable_from_weather_failure(self):
+        with patch("app.routers.destination.get_destination_coordinates", new=AsyncMock(side_effect=GeoapifyFailure("safe message"))):
+            response = self.client.get("/destinations/Agra/weather")
+        self.assertEqual(response.status_code, 502)
+        self.assertEqual(response.json()["detail"], "Weather service unavailable")
 
 
 if __name__ == "__main__":

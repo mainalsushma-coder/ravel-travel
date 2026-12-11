@@ -1,5 +1,11 @@
 
 import httpx
+import logging
+from app.services.provider_errors import (
+    InvalidProviderResponse, OpenMeteoStatusFailure, ProviderNetworkFailure,
+)
+
+logger = logging.getLogger(__name__)
 
 
 WEATHER_URL = "https://api.open-meteo.com/v1/forecast"
@@ -57,13 +63,40 @@ async def get_weather(latitude: float, longitude: float):
         "timezone": "auto",
     }
 
-    async with httpx.AsyncClient(timeout=20.0) as client:
-        response = await client.get(WEATHER_URL, params=params)
-        response.raise_for_status()
-        data = response.json()
+    try:
+        async with httpx.AsyncClient(timeout=20.0) as client:
+            response = await client.get(WEATHER_URL, params=params)
+            response.raise_for_status()
+            data = response.json()
+    except httpx.HTTPStatusError as exc:
+        logger.error("Open-Meteo HTTP status failure: %s", exc.response.status_code)
+        raise OpenMeteoStatusFailure("Open-Meteo request failed") from None
+    except httpx.TransportError as exc:
+        logger.error("Open-Meteo network failure: %s", type(exc).__name__)
+        raise ProviderNetworkFailure("Open-Meteo network failure") from None
+    except (httpx.DecodingError, ValueError) as exc:
+        logger.error("Open-Meteo returned invalid response: %s", type(exc).__name__)
+        raise InvalidProviderResponse("Open-Meteo response invalid") from None
 
-    current = data["current"]
-    daily = data["daily"]
+    try:
+        if not isinstance(data, dict):
+            raise TypeError
+        current = data["current"]
+        daily = data["daily"]
+        if not isinstance(current, dict) or not isinstance(daily, dict):
+            raise TypeError
+        fields = (current["temperature_2m"], current["apparent_temperature"],
+                  current["relative_humidity_2m"], current["wind_speed_10m"],
+                  current["precipitation"], current["weather_code"], current["is_day"],
+                  daily["time"], daily["weather_code"], daily["temperature_2m_max"],
+                  daily["temperature_2m_min"], daily["precipitation_probability_max"])
+        if any(not isinstance(value, list) for value in fields[7:]) or not all(
+            len(value) == len(fields[7]) for value in fields[8:]
+        ):
+            raise TypeError
+    except (KeyError, TypeError, IndexError):
+        logger.error("Open-Meteo returned invalid response shape")
+        raise InvalidProviderResponse("Open-Meteo response invalid") from None
 
     return {
         "temperature": current["temperature_2m"],

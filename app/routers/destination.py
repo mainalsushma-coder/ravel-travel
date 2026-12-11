@@ -1,12 +1,18 @@
 
 from fastapi import APIRouter, HTTPException
-import httpx
+import logging
 
 from app.services.destination_service import (
     get_destination_coordinates,
     get_destination_places
 )
 from app.services.weather_service import get_weather
+from app.services.provider_errors import (
+    GeoapifyFailure, InvalidProviderResponse, OpenMeteoStatusFailure,
+    ProviderNetworkFailure,
+)
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(
     prefix="/destinations",
@@ -36,13 +42,23 @@ async def destination_weather(destination: str):
     except ValueError as e:
         raise HTTPException(status_code=404, detail=str(e))
 
-    except httpx.HTTPError:
+    except GeoapifyFailure:
+        raise HTTPException(status_code=502, detail="Weather service unavailable")
+
+    except OpenMeteoStatusFailure:
+        raise HTTPException(status_code=502, detail="Weather service unavailable")
+
+    except ProviderNetworkFailure:
+        raise HTTPException(status_code=502, detail="Weather service unavailable")
+
+    except InvalidProviderResponse:
         raise HTTPException(
             status_code=502,
             detail="Weather service unavailable"
         )
 
-    except Exception:
+    except Exception as exc:
+        logger.error("Weather endpoint unexpected failure: %s", type(exc).__name__)
         raise HTTPException(
             status_code=502,
             detail="Unable to retrieve weather"

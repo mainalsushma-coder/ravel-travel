@@ -1,8 +1,14 @@
 
 import os
+import logging
 import httpx
 
 from dotenv import load_dotenv
+from app.services.provider_errors import (
+    GeoapifyFailure, InvalidProviderResponse, ProviderNetworkFailure,
+)
+
+logger = logging.getLogger(__name__)
 
 load_dotenv()
 
@@ -25,22 +31,46 @@ async def get_destination_coordinates(destination: str):
         "apiKey": GEOAPIFY_API_KEY
     }
 
-    async with httpx.AsyncClient(timeout=20.0) as client:
-        response = await client.get(url, params=params)
-        response.raise_for_status()
-        data = response.json()
+    try:
+        async with httpx.AsyncClient(timeout=20.0) as client:
+            response = await client.get(url, params=params)
+            response.raise_for_status()
+            data = response.json()
+    except httpx.HTTPStatusError as exc:
+        logger.error("Geoapify geocoding failed: HTTP status %s", exc.response.status_code)
+        raise GeoapifyFailure("Geoapify geocoding failed") from None
+    except httpx.TransportError as exc:
+        logger.error("Geoapify geocoding network failure: %s", type(exc).__name__)
+        raise ProviderNetworkFailure("Geoapify network failure") from None
+    except (httpx.DecodingError, ValueError) as exc:
+        logger.error("Geoapify geocoding returned invalid response: %s", type(exc).__name__)
+        raise InvalidProviderResponse("Geoapify response invalid") from None
 
-    results = data.get("results", [])
+    if not isinstance(data, dict) or "results" not in data or not isinstance(data["results"], list):
+        logger.error("Geoapify geocoding returned invalid response shape")
+        raise InvalidProviderResponse("Geoapify response invalid")
+
+    results = data["results"]
 
     if not results:
         raise ValueError("Destination not found")
 
     location = results[0]
 
+    try:
+        formatted = location["formatted"]
+        latitude = location["lat"]
+        longitude = location["lon"]
+        if not isinstance(formatted, str) or not isinstance(latitude, (int, float)) or not isinstance(longitude, (int, float)):
+            raise TypeError
+    except (TypeError, KeyError):
+        logger.error("Geoapify geocoding returned invalid location fields")
+        raise InvalidProviderResponse("Geoapify response invalid") from None
+
     return {
-        "destination": location.get("formatted"),
-        "latitude": location.get("lat"),
-        "longitude": location.get("lon")
+        "destination": formatted,
+        "latitude": latitude,
+        "longitude": longitude
     }
 
 
